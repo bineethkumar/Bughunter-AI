@@ -59,3 +59,8 @@
 - Add opt-in encrypted, program-isolated case notes, guarded by secure login and a separate passphrase.
 - Fail closed on missing keys, reject credential-looking text, and support offline key rotation.
 - Add synthetic encryption and isolation regression tests and migration guidance.
+
+## v5.3 — Grounded research intelligence
+- Rank offline research candidates using linked source types, stale reference checks and human counterevidence.
+- Offer optional local-only Ollama commentary on abstract evidence summaries.
+- Never automatically claim a vulnerability is confirmed; add synthetic evaluation tests.

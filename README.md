@@ -388,3 +388,7 @@ No HAR contents, cookies, session identifiers, URLs or personally identifying va
 ## v5.2: optional encrypted evidence vault
 
 The v5.2 endpoints under `/api/vault/records` store curated case notes with authenticated AES-256-GCM using a unique salt and nonce per record, with a passphrase derived via scrypt. They require **secure administrator login** and the process-secret `BUGHUNT_VAULT_PASSPHRASE`. Existing observations, findings, and the underlying SQLite database remain unencrypted. Back up your vault passphrase separately. See `UPGRADE_FROM_V5_1.md`.
+
+## v5.3 — Grounded research intelligence
+
+`GET /api/intelligence/cases/{case_id}?program_id=N` returns a program-scoped candidate review, evidence references, stale-link detection, counterevidence counts, and validation questions. Optional `include_local_llm=true` asks the existing local Ollama reviewer to comment on sanitized metadata, never credentials, raw HTTP bodies, or URLs. This is NOT an exploit-finding engine; rankings do not confirm vulnerabilities.
