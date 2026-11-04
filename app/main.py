@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence
+from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1282,3 +1282,31 @@ def intelligence_case(case_id: int, program_id: int, include_local_llm: bool = F
     if include_local_llm:
         result['local_ai_note'] = intelligence.local_narrative(result)
     return result
+
+
+# v5.4: Explicitly supported offline Burp XML and normalized ZAP JSON imports.
+class ToolExportIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int = Field(ge=1)
+    role_label: str = Field(default='Unlabeled', min_length=1, max_length=32)
+    export_type: str
+    export_text: str = Field(min_length=1, max_length=tool_exports.MAX_INPUT)
+
+@app.post('/api/tool-exports/import', status_code=201)
+def import_tool_export(data: ToolExportIn):
+    with connect() as c:
+        program=c.execute('SELECT * FROM programs WHERE id=?',(data.program_id,)).fetchone()
+        if not program: raise HTTPException(404,'Program not found')
+        if not program['authorized']: raise HTTPException(403,'Program authorization required')
+        if operations.policy_due(program, operations.get_settings(c)['policy_review_days']):
+            raise HTTPException(403,'Program policy review required')
+        try:
+            records=tool_exports.parse_export(data.export_type,data.export_text)
+            result=appmap.ingest(c,program_id=data.program_id,role=data.role_label,
+                records=records,allowed=json.loads(program['allowed_hosts']),
+                excluded=json.loads(program['excluded_hosts']),timestamp=stamp())
+        except (tool_exports.ImportErrorSafe,ValueError) as exc:
+            raise HTTPException(422,str(exc)) from exc
+        event(c,'tool-import',f'Imported {result["accepted"]} approved route observations from offline export')
+    return {**result, 'export_type':data.export_type,
+        'disclaimer':'Tool observations are metadata, not validated security vulnerabilities.'}

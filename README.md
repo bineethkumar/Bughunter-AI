@@ -392,3 +392,7 @@ The v5.2 endpoints under `/api/vault/records` store curated case notes with auth
 ## v5.3 — Grounded research intelligence
 
 `GET /api/intelligence/cases/{case_id}?program_id=N` returns a program-scoped candidate review, evidence references, stale-link detection, counterevidence counts, and validation questions. Optional `include_local_llm=true` asks the existing local Ollama reviewer to comment on sanitized metadata, never credentials, raw HTTP bodies, or URLs. This is NOT an exploit-finding engine; rankings do not confirm vulnerabilities.
+
+## v5.4 — Offline security tool exports
+
+`POST /api/tool-exports/import` accepts Burp Suite XML `items/item` export metadata or a **normalized** ZAP JSON `messages[]` array with `url`, `method`, `status`, and `contentType`. The endpoint requires an authorized program and current policy review. It reads no request bodies, cookies, or response bodies, discards original exports immediately, and stores only the existing coarse `app_map` route model. Max export: 1 MB / 1200 records. This is an API workflow; there is not yet a native Burp or ZAP controller. Semgrep, SARIF, and HAR importers remain available.
