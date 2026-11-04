@@ -178,6 +178,9 @@ def init_db():
                              (pid, art['asset'], art['kind'], json.dumps(obs), 'Queued', stamp()))
             event(conn, 'system', 'Demo sandbox initialized with three queued synthetic evidence artifacts')
 
+    if os.name != 'nt' and DB.exists():
+        DB.chmod(0o600)
+
 
 class ProgramIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)

@@ -1,0 +1,43 @@
+name: BugHunt security checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Python syntax validation
+        run: python -m compileall -q app tests
+      - name: Regression tests
+        run: python -m unittest discover -s tests -q
+      - name: Refuse tracked secrets and local databases
+        run: python .github/scripts/check_tracked_sensitive.py
+      - name: JavaScript syntax checks
+        run: |
+          for file in app/static/*.js; do node --check "$file"; done
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'pip-audit>=2,<4'
+      - name: Audit resolved production requirements
+        run: python -m pip_audit -r requirements.txt

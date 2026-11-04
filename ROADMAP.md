@@ -117,3 +117,14 @@ Implemented offline research cases, evidence references, structured multi-agent 
 - Explicitly **not production-cloud ready**: future increments need persistent identity management / MFA, TLS termination, encrypted storage and backups, isolated worker identities, secret rotation and safe remote access, migration to a team-ready database, operational metrics, and an external security review.
 
 **Recommended next milestone:** v5.1 secured deployment prerequisites (threat modeling, MFA/SSO selection, managed secrets, encrypted backing storage, CI and integration tests) rather than exposing the local application on the open internet.
+
+
+## v5.1 completed — Local hardening milestone
+
+- [x] Encrypted SQLite **backup archives** with interactive passphrase, authenticated integrity checking, safe extraction to new file and no overwrite.
+- [x] Local preflight command, restrictive Linux database file mode, GitHub Actions security checks and Dependabot config.
+- [ ] Encrypted **live** database at rest (SQLCipher or managed encrypted storage); current database remains plaintext.
+- [ ] OS-specific privilege/NTFS ACL review, scheduled encrypted backup retention, audited recovery runbook.
+- [ ] Cloud-ready authentication (MFA/SSO), separated worker identities, TLS and isolated deployment, managed keys, multi-user RBAC, independent threat-model/security assessment.
+
+This is not approval to expose v5.1 over the public internet.

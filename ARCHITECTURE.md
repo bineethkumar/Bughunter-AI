@@ -1,3 +1,11 @@
+# v5.1 — Local Deployment Hardening Addendum
+
+`app/backup.py` uses an in-memory SQLite backup snapshot, scrypt key derivation (N=32768, r=8, p=1), and AES-256-GCM authenticated encryption, written in an exclusive new `.bhenc` file. A custom versioned header includes a random salt and nonce and is bound as associated data. Backups are limited to 256 MiB, require Python 3.11+ for `sqlite3.serialize`, and never replace a live database. Backup integrity is checked before encryption and on decryption. This protects **archive files only**, not the plaintext live SQLite database. The transient plaintext exists in process RAM while encrypting/decrypting.
+
+`app/preflight.py` provides read-only local-security diagnostics; GitHub Actions adds regression/syntax/secret-filename/dependency checks. This is a **workstation security increment**, not public cloud readiness. Existing local-only request guards and approval gates remain unchanged. See `SECURITY_DEPLOYMENT.md` for operational controls and restore limitations.
+
+---
+
 # BugHunt AI v3.1 — Architecture Addendum
 
 ## Route map module

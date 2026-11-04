@@ -50,7 +50,9 @@ def store_password(password: str) -> None:
     """CLI uses this to set a verifier without storing plaintext secrets."""
     if len(password) < 14 or len(password) > 512:
         raise ValueError('Choose an administrator password between 14 and 512 characters')
-    data_dir().mkdir(parents=True, exist_ok=True)
+    data_dir().mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != 'nt':
+        data_dir().chmod(0o700)
     salt = secrets.token_bytes(16)
     entry = {'version': 1, 'algorithm': 'scrypt', 'salt': salt.hex(), 'digest': _kdf(password, salt).hex()}
     dest = credentials_path()
