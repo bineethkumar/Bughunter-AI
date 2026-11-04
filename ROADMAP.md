@@ -104,3 +104,7 @@ This roadmap separates **running today** from **architecture recommended for lat
 ## v4.1 release milestone
 
 Implemented offline session state transitions, abstract workflow action policy comparisons, and reviewer cases. v4.2 should add structured research-case collaboration and provenance links; it must not infer real-world exploitability from abstract events.
+
+## v4.2 release delivered
+
+Implemented offline research cases, evidence references, structured multi-agent annotations, review status and a local audit timeline. Automatic summaries remain deterministic and unverified. Next: optional production identity management, encrypted storage and secure deployments rather than autonomous exploitation.

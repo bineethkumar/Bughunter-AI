@@ -116,3 +116,13 @@ Privacy: no identifiers, raw URLs, cookies, body content or credentials are stor
 No HTTP traffic or sandbox execution is triggered by v4.1 endpoints. The review state is separate from findings and has no automatic report-submission path. Safety boundaries: per-program scope authorization and policy freshness for writes; strict input field allowlists and label syntax; no raw identities, credentials, URLs or responses; cross-program filtering; short scenario limits; and human evidence requirements to mark a case validated. A previous case is removed if its underlying workflow rule changes, avoiding stale interpretations.
 
 The rules are hypotheses over operator-supplied data; their performance is not measured against real vulnerability benchmarks.
+
+## v4.2 — Structured collaborative research ledger
+
+`app/research.py` adds four standalone, additive tables: `research_cases` for a program-scoped abstract investigation, `research_links` for typed references to existing candidate records, `research_notes` for human/agent contributions, and `research_events` as an append-only local timeline. Source references are resolved within the same program when linked and again during analysis. Missing or removed references are explicitly marked unavailable, not silently counted as active evidence.
+
+The correlation pass only summarizes linked source classes (`authz_case`, `behavior_case`, `finding`) and refuses to equate multiple candidate records with successful exploitation. Automatic notes are regenerated idempotently and cannot be impersonated by clients; human notes persist. The `In Review` and `Closed` transitions require independent reviewer notes.
+
+Routes: `GET /api/research/overview`, `POST /api/research/cases`, `GET /api/research/cases/{id}`, `POST /api/research/cases/{id}/evidence`, `/notes`, `/analyze`, `/state`. Writes recheck program authorization and policy recency. Browser UI is `app/static/research.js` and the `Research cases` navigation section.
+
+This is not a remote synchronization service and does not enable multi-user editing, LLM-directed exploitation, arbitrary code execution, active scanning, external report submissions or production authentication. A future release can add auditable, permissioned collaborative identities and an export format.

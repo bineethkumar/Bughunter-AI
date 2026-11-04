@@ -26,3 +26,11 @@
 - Add dedicated dashboard view, synthetic scenarios and review workflow.
 - Persist abstract event labels only; reject raw URL, cookie, secret, and body fields.
 - Include regression tests and an additive migration. Existing v4.0 functionality is preserved.
+
+## v4.2 — Collaborative Research Cases (offline)
+
+- Added persistent `research_cases`, `research_links`, `research_notes`, and append-only `research_events` tables through an additive SQLite migration.
+- Added a dedicated Research cases dashboard with human-labeled case creation, existing-evidence linking, agent summary generation, reviewer notes and a research timeline.
+- Agents contribute conservative, rule-based notes for linked authorization, behavior and passive finding records; multiple evidence classes are flagged for human review, **not** interpreted as an exploit chain.
+- Added deduplication, per-program source isolation, stale-reference handling, input-redaction checks and 11 regression tests.
+- Preserved all v4.1 agents and bounded live assessment functionality; this version does not perform new live tests or bounty submissions.
