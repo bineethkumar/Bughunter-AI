@@ -18,6 +18,8 @@ class ReadinessTests(unittest.TestCase):
         self.db=Path(self.temp.name)/"bughunt.sqlite3"
         with sqlite3.connect(self.db) as c:
             c.execute("CREATE TABLE local_fixture(value TEXT)")
+        if os.name != "nt":
+            self.db.chmod(0o600)
     def tearDown(self):
         self.env.stop()
         self.temp.cleanup()
