@@ -26,6 +26,10 @@ jobs:
         run: python -m compileall -q app tests
       - name: Regression tests
         run: python -m unittest discover -s tests -q
+      - name: Synthetic release evaluation (original and patched controls)
+        run: |
+          python -m benchmark.release_runner
+          python -m benchmark.release_runner --patched
       - name: Refuse tracked secrets and local databases
         run: python .github/scripts/check_tracked_sensitive.py
       - name: JavaScript syntax checks
