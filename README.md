@@ -1,0 +1,260 @@
+# BugHunt AI v3 — HackerOne / Bugcrowd Research Command Center
+
+> **Purpose:** A local-first security research workstation with a controlled **opt-in live HTTPS review** for individually approved public program assets. It also processes imported evidence, monitors program rules, prepares reports, and requires human verification. Live mode only performs a bounded number of non-authenticated, GET-only checks. It never attempts exploitation, state changes, or automated bounty submissions. Most agents are deterministic; Ollama is an optional local AI reviewer. **Not safe to expose on the internet: there is no user authentication.**
+
+## 1. What is included in v3
+
+- Program-center for HackerOne, Bugcrowd, internal labs and private programs.
+- Read-only official researcher API previews for accessible program listings and scope.
+- Read-only views of **your own** HackerOne report summaries and Bugcrowd submission summaries (where the account/API permissions allow it).
+- Policy re-attestation, policy history, overdue review reminders; changing scope disables program authorization until reviewed again.
+- Scope/exclusion guardian controls every imported evidence artifact and every processing run.
+- Offline HTTP header, source excerpt, Semgrep JSON, and **SARIF JSON** analysis.
+- In-app notification inbox for candidate findings, status changes, scope blocks and due policy reviews.
+- Signal groups by program, hostname and broad analysis category; clustering is not a claim of common cause.
+- Analysis run history; offline worker with opt-in polling and optional watch folder.
+- Four required, explicitly human-attested checks before marking a manually confirmed finding as **Reported**.
+- Full Markdown report export with both validation and checklist status; actual external submissions remain manual.
+- **Live assessments:** one-click-per-run approval, separate per-program live attestation, HTTPS GET-only public page review, robots.txt compliance, fixed 2–10 request budget and 1.25-second delays between page requests.
+- Same-host one-level link discovery from approved HTML pages; no forms, cookies, authentication, URL parameters, admin/account/login paths, redirects, scripts, POST, or exploit payloads.
+- DNS check rejects private or mixed private/public addresses, and TLS connects to the checked IP with the original hostname for certificate validation; still not a guarantee of safety across all infrastructure setups.
+- Live results become sanitized HTTP metadata artifacts and are processed by the existing review queue. Per-run counts include only that run's imported evidence.
+- Dashboard shows live run status, request counts, discovered paths, warnings, and candidate findings; no live scan scheduling or continuous target polling.
+
+## 2. Windows setup — fastest path
+
+Requires **Python 3.10 or newer**. Extract the ZIP, then double-click `run_windows.bat`. The script creates a virtual environment, installs `requirements.txt`, and launches the server bound to **127.0.0.1**.
+
+Open **http://127.0.0.1:8000** in your browser. Do **not** forward port 8000 or expose it to your network: v3 has **no login or production encryption layer**.
+
+Alternative PowerShell commands from the extracted `bughunt_ai_v3` directory:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Linux/macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Your SQLite database is created under `data/bughunt.sqlite3` on first use. All demo data is synthetic and confined to `demo.example.test`.
+
+### Try the working demo
+
+1. On **Overview**, click **Run agents**. The demo ships with three queued example artifacts.
+2. Open **Findings**: each result is **Needs Review**, never confirmed automatically.
+3. Open **Signal groups**: multiple indicators associated with the same demo host are grouped for convenient review.
+4. Open **Alerts**: new candidate finding notifications are listed, and can be marked read.
+5. Open **Automation hub**: inspect the audit history of agent runs and optional local scheduling preferences.
+6. Open a finding: add human validation notes, save the release checklist, and download its draft. Confirmation requires sufficient validation notes; marking **Reported** additionally requires completion of all four checklist items. A checklist does **not** prove a vulnerability.
+
+## 3. Connect your HackerOne / Bugcrowd account (optional)
+
+**The app does not require API credentials to function.** To enable read-only integration, configure only the accounts for which you have official researcher API access. Set credentials in the terminal/environment, not the browser and not committed source code.
+
+Example PowerShell session:
+
+```powershell
+$env:BUGHUNT_H1_API_USERNAME = "YOUR_H1_API_IDENTIFIER"
+$env:BUGHUNT_H1_API_TOKEN = "YOUR_H1_API_TOKEN"
+$env:BUGHUNT_BC_API_AUTH = "Token YOUR_BC_USERNAME:YOUR_BC_API_SECRET"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+- Navigate to **Programs → Preview platform scopes** for accessible program metadata and in-scope asset previews.
+- Navigate to **Report center → View my platform submissions** for a read-only first-page summary of existing reports/submissions.
+- Official platform API calls are only `GET` requests to fixed HackerOne and Bugcrowd API endpoints. The **separate, operator-approved live assessment module** can send minimal GET requests directly to authorized program web hosts. API previews are transient and are not stored in the application database.
+- API previews may be incomplete or paginated and cannot substitute for the program brief and current rules. **Nothing returned by the API constitutes automatic testing permission.**
+- Bugcrowd's API requires available account access and appropriate scopes. For engagement previews use `read:engagement_list`; for submission summaries `read:submissions`. Accounts may need identity verification.
+
+Official sources:
+- HackerOne Hacker API: https://api.hackerone.com/getting-started-hacker-api/
+- HackerOne Hacker API resources: https://api.hackerone.com/hacker-resources/
+- Bugcrowd Hacker API: https://docs.bugcrowd.com/hacker-api/getting-started/
+- Bugcrowd authentication/scopes: https://docs.bugcrowd.com/hacker-api/authentication/
+
+## 4. Add a real authorized program
+
+Go to **Programs → Add program**, and record:
+
+- Platform, program name, program handle/engagement identifier (if applicable), and the official **HTTPS** policy link.
+- **Exact approved web hostnames** (for example `authorized.example.test`) and explicit exclusions. The `*.domain` wildcard is supported for subdomains only, never the apex and never unrelated suffixes. Complex IP/mobile/application asset scopes are not automatically supported by the matching engine.
+- Actual program automation rules: `Unknown`, `Prohibited`, `Restricted`, or `Permitted`. This setting is **necessary but insufficient** for live mode. It must be explicitly `Permitted`, the policy recheck must be current, and you must separately approve live review and each run.
+- Policy notes and operator attestation after reading the current program rules.
+
+**Scope changes matter.** Use **Edit scope** on a program card. Changes immediately suspend live approval and further evidence import/processing for that program. Then click **Reauthorize program** and document which official rules you reviewed. The system records policy/scope digests and a timestamp for the operator's attestation.
+
+Policies expire for local reminder purposes after the configured interval (default 30 days). The app cannot independently prove that an external program's rules have not changed. Recheck official program information before any real research.
+
+## 5. Evidence import — offline only
+
+Import previously collected, authorized evidence from **Evidence inbox → Import evidence**, or by submitting to `POST /api/artifacts`.
+
+Supported artifact types:
+
+| Kind | Supplied object | What agents do |
+|---|---|---|
+| `http` | `{"headers": {"Header": "value"}}` | Passive response/security header indicators and session-cookie attribute observations |
+| `source` | `{"path":"src/app.py","content":"..."}` | Conservative offline source-pattern review; raw excerpts not retained |
+| `semgrep` | Standard Semgrep JSON containing `results` | Extracts rule/path/line/metadata; raw source lines not retained |
+| `sarif` | SARIF JSON containing `runs[].results[]` | Extracts rule/path/line/metadata; raw source lines not retained |
+
+Every artifact envelope includes `program_id`, `kind`, `asset`, and `payload`. `asset` must be an approved HTTP(S) URL, and all query-string and fragment data are removed before persistence.
+
+Example offline file (for the **Demo Sandbox only**):
+
+```json
+{
+  "program_id": 1,
+  "asset": "https://demo.example.test/app",
+  "kind": "http",
+  "payload": {
+    "headers": {
+      "Content-Type": "text/html; charset=UTF-8",
+      "Set-Cookie": "session_id=synthetic-only; Path=/; SameSite=Lax"
+    }
+  }
+}
+```
+
+HTTP missing-header signals and code-pattern matches are **review leads** rather than bounty-eligible vulnerabilities. Human verification and demonstrated impact are mandatory prior to disclosure.
+
+### Optional watch folder and continuous worker
+
+The **Automation hub** lets you enable:
+
+- **Automatic evidence processing** — only processes data already saved in the local queue.
+- **Watch local drop folder** — optionally imports local `.json` evidence envelopes from `data/incoming/` under the same scope checks. Files must be regular files, no symlinks, and 1 MiB or smaller. **Successfully imported drops are deleted from the inbox**; rejected files remain so you can correct them. Keep your own source backups when needed.
+- **Candidate alerts** — local notification records, without emailing private finding details.
+- **Policy review interval** — reminder interval between 7 and 365 days.
+
+After saving preferences, open a **second terminal** with the project environment activated:
+
+```bash
+python -m app.worker --interval 60
+```
+
+The worker only operates while this process is running. For a single offline processing pass, use:
+
+```bash
+python -m app.worker --once
+```
+
+The **offline worker** never makes target website requests, attempts exploitation, or submits reports. It cannot start live assessment runs. Placing a file in the inbox does not bypass program authorization/scope checks.
+
+## 6. Controlled live HTTPS assessment
+
+**This is a read-only website configuration review, not an autonomous penetration-testing agent.** The operator must have actual permission from the program and must manually review the current published program rules. An asset being in scope does not by itself permit automation. Review the current program brief, relevant announcement or pause status, permitted techniques, and applicable rate limits. **Do not use live mode on a program that prohibits or restricts automation without explicit permission for this exact activity.**
+
+From **Live assessments** in the left navigation:
+
+1. Under **Programs**, create an actual permitted program with an official HTTPS program-policy URL and its exact allowed web hosts. **For live runs, list the precise seed hostname explicitly**; a wildcard such as `*.example.org` is intentionally insufficient. Confirm the rules. Set automation to `Permitted` **only if you independently verified that read-only automated access is permitted**.
+2. Record program authorization or reattest via **Review current rules**.
+3. In **Live assessments**, select the program and click **Approve read-only live runs**. Enter a meaningful note specifying what the program allows.
+4. Enter a simple HTTPS seed page, such as `https://approved.example.org/`. Select a total budget between **2 and 10 HTTP requests**, inclusive of the `robots.txt` request. Choose either the seed page only, or seed plus one level of links on the same hostname.
+5. Check the per-run authorization checkbox and click **Start approved run**. This single run is explicitly triggered by you. It is not scheduled by the worker.
+6. Inspect the run history, candidate findings, and notifications. Verify the candidates independently. A missing header alone is usually not evidence of an exploitable issue.
+7. Use **Revoke live approval** to suspend any additional requests between pages. Changing program rules also suspends live approval.
+
+### Boundaries enforced by the code
+
+- Only an **exact hostname** on the program allowlist is eligible for live testing; wildcard scope entries alone cannot authorize new live destinations.
+- HTTPS, public DNS hostname and port 443 only. Rejects direct IP URLs, local/private/mixed DNS results, embedded URL credentials, queries/fragments, encoded paths, hidden account/checkout/login/admin paths and deep/opaque segments.
+- GET only, with browser cookies and authentication omitted, with certificate verification and DNS-address pinning. No redirects followed, no form submissions, no scripts executed, no request bodies or injected test payloads.
+- Checks `robots.txt`; fails closed when unavailable (other than a 404), denies the seed or discovered page when disallowed, and stops on policy/approval changes.
+- Counts attempts towards the run budget, including failed requests; one page at a time at least 1 second apart (default 1.25 seconds), maximum one level of same-host link discovery.
+- Does not retain page HTML or raw Set-Cookie values. Stores approved page paths, status codes, and sanitized derived evidence; outbound DNS/TLS requests do involve the live target.
+- Reuses the same conservative local HTTP metadata analyzer as the offline evidence workflow; none of the generated candidates are automatically confirmed or submitted.
+
+**Important limitations:** `robots.txt` is a crawler preference, not testing authorization. A URL can implement a state-changing GET despite appearing ordinary; the path guard is a best-effort restriction. DNS checks and a public certificate do not prove ownership or program eligibility. A GET-only review still creates traffic and may be logged. The tool must not be deployed publicly without authentication, session protection, and stronger production-level controls.
+
+### Live API (localhost only)
+
+| Route | Purpose |
+|---|---|
+| `POST /api/programs/{id}/live-approval` | Record or revoke separate live permission with review note |
+| `POST /api/live/runs` | Start one bounded, confirmed run; server checks scope and permission |
+| `GET /api/live/runs` | List run summaries |
+| `GET /api/live/runs/{id}` | Inspect sanitized paths, status codes and warnings |
+
+Live network tests are deliberately mocked by the test suite. Automated tests never contact external bounty targets.
+
+## 7. Optional local AI reviewer
+
+The deterministic reviewers do not require an LLM. If you install and run Ollama on your own computer and have a compatible model available, you can enable an **additional local generative review note**:
+
+```powershell
+$env:BUGHUNT_LLM_ENABLED = "1"
+$env:BUGHUNT_LLM_MODEL = "YOUR_INSTALLED_LOCAL_MODEL_NAME"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Ollama requests go only to `http://127.0.0.1:11434/api/generate`; they include a reduced detection summary and do not include the original raw source/cookie value. AI output is not proof, must be reviewed, and may be incomplete or inaccurate. With Ollama disabled, **the platform is still fully functional**, but calling every agent a generative AI bot would be misleading.
+
+## 8. Review, reports, and your external submissions
+
+Workflow:
+
+```text
+Official program rules -> manual scope attestation -> either offline evidence import
+  OR a separately approved, bounded live HTTPS GET review -> Scope Guardian
+  -> Sanitized evidence intake -> Analysis -> Dedup and signal groups
+  -> Alerts + review inbox -> Human validation -> Report checklist
+  -> Markdown report export -> Manual HackerOne / Bugcrowd submission
+```
+
+New signals are **Needs Review**. You can dismiss them or independently confirm them with validation notes. To label a finding `Reported` within your local tracker, it must first be `Confirmed` and the human must attest that:
+
+1. Current scope and program rules are checked.
+2. Evidence is independently verified.
+3. Actual observed impact is documented.
+4. Sensitive information is redacted.
+
+This workflow tracks a claim about **your** manual review; it cannot prove those checks were correct. After you submit through the platform's official workflow, record its external ID in the optional reference field. This app has **no automatic report-submission API**.
+
+## 9. Built-in API endpoints
+
+Interactive API docs: `http://127.0.0.1:8000/api/docs` (local only).
+
+| Resource | Routes |
+|---|---|
+| Dashboard | `GET /api/summary`, `/api/digest`, `/api/activity` |
+| Programs | `GET/POST /api/programs`, `PUT /api/programs/{id}` |
+| Policy | `POST /api/programs/{id}/review-policy`, `GET /api/programs/{id}/policy-history` |
+| Evidence | `GET/POST /api/artifacts`, `POST /api/process` |
+| Analysis | `GET /api/findings`, `/api/correlations`, `/api/agents`, `/api/runs` |
+| Review and reports | `POST /api/findings/{id}/review`, `GET/PUT /api/findings/{id}/gate`, `GET /api/findings/{id}/report` |
+| Settings | `GET/PUT /api/settings` |
+| Alerts | `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
+| Live read-only review | `POST /api/programs/{id}/live-approval`, `POST /api/live/runs`, `GET /api/live/runs`, `/api/live/runs/{id}` |
+| HackerOne read-only | `GET /api/platforms/hackerone/programs`, `.../scope/{handle}`, `.../my-reports` |
+| Bugcrowd read-only | `GET /api/platforms/bugcrowd/engagements`, `.../scope/{id}`, `.../my-submissions` |
+
+## 10. Run the tests
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+```
+
+The tests use synthetic data; they do not connect to real bounty targets.
+
+## 11. Limitations and privacy
+
+- **Not internet-deployable as-is:** it has no authentication, MFA, per-user access control, production secret manager, encryption at rest, encrypted backups, signed artifact provenance, or multi-tenant isolation. Keep the server on localhost and database on a private device.
+- SQLite is suitable for a **single local operator**, not distributed long-running research teams.
+- Incoming artifact content is processed in memory and derived observations are stored. Redaction is best-effort, not a guarantee that confidential details cannot appear in labels or messages. Avoid uploading sensitive customer data, actual session tokens or private researcher credentials.
+- External platform API credentials are provided via environment variables and are never persisted to SQLite; read-only API content is previewed only.
+- No intrusive exploitation, authentication checks, vulnerability payload testing, autonomous multi-stage penetration testing, or automated bounty submission exists. Only small, individually authorized GET-only HTTPS reviews are available.
+- No guaranteed payout/eligibility, no AI proof of vulnerability, and no claim of full policy compliance without a human review.
+- The UI was designed for desktop/mobile browsers; browser visual checks may vary by environment.
+
+For production-grade version requirements and the phased roadmap, see `ARCHITECTURE.md` and `ROADMAP.md`.

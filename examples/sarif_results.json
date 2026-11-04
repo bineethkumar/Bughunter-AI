@@ -1,0 +1,15 @@
+{
+  "version": "2.1.0",
+  "runs": [{
+    "tool": {"driver": {"name": "ExampleSyntheticAnalyser"}},
+    "results": [{
+      "ruleId": "demo.review-config",
+      "level": "warning",
+      "message": {"text": "Synthetic configuration flag should be reviewed."},
+      "locations": [{"physicalLocation": {
+        "artifactLocation": {"uri": "src/example.py"},
+        "region": {"startLine": 12}
+      }}]
+    }]
+  }]
+}

@@ -1,0 +1,81 @@
+# BugHunt AI — Long-Term Product Roadmap
+
+This roadmap separates **running today** from **architecture recommended for later**, so there is no mistaken claim that a complete autonomous research service is already delivered.
+
+## Milestone 0 — Working private v3 (delivered)
+
+- [x] Responsive dashboard with overview, findings, programs, evidence inbox, agents, reports.
+- [x] Official platform read-only program/scope previews (requires relevant account permissions).
+- [x] Read-only summaries for your own HackerOne reports and Bugcrowd submissions.
+- [x] Program allowlists, exclusions, automation-policy record, manual attestation.
+- [x] Edit scope -> suspend processing -> manual reauthorize.
+- [x] Passive HTTP, source excerpt, Semgrep, SARIF evidence analysis.
+- [x] Dedup, conservative triage and grouped observations.
+- [x] In-app alert inbox, agent run log and policy recheck reminders.
+- [x] Offline local worker and optional local evidence drop folder.
+- [x] Optional on-device LLM signal commentary.
+- [x] Manual review gates, report export, optional external reference field.
+- [x] Automated unit and integration tests with synthetic data.
+- [x] Separate opt-in live approval and per-run confirmation for approved public HTTPS GET review.
+- [x] Small request budget, robots check, safe same-host one-level link discovery, hostname/SSRF/TLS guards.
+- [x] Live run history, limited evidence intake, candidate alerts and review queue integration.
+- [x] Live-only signal counts do not incorporate unrelated queued evidence.
+- [x] Network-related and API-authorization tests use mocks and synthetic fixtures only.
+
+## Milestone 1 — Private production-grade workspace
+
+- [ ] MFA/SSO and granular operator access controls; safe session management and CSRF protections.
+- [ ] PostgreSQL, audited migrations, backups and restore exercises.
+- [ ] End-to-end encrypted evidence storage and documented data retention.
+- [ ] Signed audit log of program permission changes, analysis jobs and approvals.
+- [ ] Secure credential vault for read-only platform connector secrets.
+- [ ] Program policies pinned to checked revisions, time limits and manual approval.
+- [ ] Accessible dashboard, full browser UI test coverage and mobile usability.
+
+**Exit criteria:** unauthorized users cannot see private findings; backups can restore data; scope changes reliably suspend unsafe work; secrets are never included in logs.
+
+## Milestone 2 — Better AI-assisted analysis, still evidence-based
+
+- [ ] An isolated local sandbox for source repository analysis **only with repo-owner permission**.
+- [ ] Expand SAST/SARIF normalizers and verified rule packs; source-level provenance and test fixtures.
+- [ ] Model-independent factual extraction and model-generated review notes with citations back to evidence.
+- [ ] Evidence normalization and semantic duplicate grouping, with explicit uncertainty.
+- [ ] Controlled feedback loop: candidate -> confirmed/dismissed -> precision assessment.
+- [ ] Safe synthetic test corpus and precision/recall benchmarks.
+
+**Exit criteria:** no fabricated endpoints or attack chains; quality is measured on known synthetic test data; operators can trace every claim to supporting evidence.
+
+## Milestone 3 — Reliable monitoring and collaboration
+
+- [ ] Authenticated multi-researcher workspaces and reviewer assignments.
+- [ ] Private email/push notifications containing safe titles and authenticated links only.
+- [ ] Daily/weekly low-noise digests, duplicate cooldown, quiet hours.
+- [ ] Reconciled submission state through official read-only platform APIs, with pagination/rate-limit handling.
+- [ ] Dedicated review workbench with report quality checks and audit history.
+- [ ] Export metrics: candidate precision, duplicates, time-to-review and policy compliance.
+
+**Exit criteria:** a verified finding can be tracked from evidence through responsible disclosure with no uncontrolled data exfiltration.
+
+## Milestone 4 — Program-policy-aware orchestration
+
+- [ ] Scheduled imports from operator-approved, privately hosted repositories and CI-generated SARIF artifacts.
+- [ ] Signed artifact manifests and one-time approvals for each source.
+- [ ] Policy drift monitoring from official API metadata, requiring manual review of changes.
+- [ ] Resource quotas, worker isolation, controls for sensitive evidence, incident response tooling.
+
+**Exit criteria:** the workflow never automatically treats a public bounty listing as blanket testing permission. All external action integrations must respect program-specific rules; this roadmap does not authorize intrusive scanning or automated exploitation.
+
+## Metrics to track
+
+- Candidate acceptance rate = manually confirmed / manually reviewed.
+- False positive rate = dismissed / manually reviewed.
+- Duplicate reduction = deduplicated repeat signals / total candidate signals.
+- Time to review and time from independent confirmation to submission.
+- Policy review overdue count and outside-scope import block count.
+- Human-verified evidence completeness before final reports.
+
+## What you should expect
+
+**Today:** a useful local control plane for research evidence, optional *manually authorized and bounded* public HTTPS inspection, AI-assisted review notes (if configured), human validation and reporting. This is not exploit-based automated penetration testing.
+
+**Later after engineering and actual platform authorization:** a mature, private multi-agent research workspace with additional approved offline integrations and monitoring. No system can truthfully guarantee that autonomous bots will find valid bounty issues or be accepted for reward.

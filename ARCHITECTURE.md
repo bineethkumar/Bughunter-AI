@@ -1,0 +1,81 @@
+# BugHunt AI v3 — Architecture, Agent Roles and Trust Boundaries
+
+## Design intent
+
+A **single-operator, localhost-only** research workspace for legal and permitted HackerOne/Bugcrowd security research. The app reads program metadata using optional fixed-origin, read-only platform APIs, analyzes imported evidence, and supports manually approved **public, unauthenticated HTTPS GET-only** inspection. It does **not** perform attack payload testing, credential use, authorization bypass, account actions, exploitation or automatic report submission.
+
+### Workflow
+
+```mermaid
+flowchart TB
+  H1[HackerOne read-only researcher API] --> POL[Operator checks current program policy]
+  BC[Bugcrowd read-only researcher API] --> POL
+  POL --> REG[(Policy and scope registry)]
+  REG --> GATE{Scope + current attestation + external automation permitted?}
+  GATE -->|No| BLOCK[Block run + audit]
+  GATE -->|Yes + separate live approval| PLAN[One bounded live plan, operator confirms]
+  PLAN --> WEB[Safe HTTPS Inspector: GET only, public DNS and TLS pinning]
+  WEB --> ROBOT[robots.txt check, depth 0/1, same-host safe links]
+  ROBOT -->|Sanitized response metadata only| INBOX[(Evidence artifacts)]
+  OFFLINE[Operator-provided HTTP, source, Semgrep, SARIF] --> GATE2{Scope Guardian}
+  GATE2 -->|Approved| INBOX
+  INBOX --> ANALYZE[Deterministic review agents + optional local Ollama]
+  ANALYZE --> DEDUP[Fingerprinting and signal correlation]
+  DEDUP --> FINDINGS[Needs Review inbox and alerts]
+  FINDINGS --> HUMAN[Independent human validation]
+  HUMAN --> REPORT[Four-check gate + Markdown draft]
+  REPORT --> SUBMIT[Human submits externally]
+```
+
+**Two separate automation modes:** the **offline worker** only processes local evidence and watches a local JSON inbox, while **live review** is started individually by a user action and is never run by the worker. The browser polls only localhost for live-run status and cannot initiate target requests on its own.
+
+## Agents and real capabilities
+
+| Agent or control | Capability | Limit |
+|---|---|---|
+| Scope Guardian | Checks allowed/excluded host patterns and due policy review | Recorded scope is not proof of authorization |
+| Live Scope Gate | Requires eligible non-demo program, automation marked permitted, separate live approval, fresh policy recheck, per-run confirmation | Anything restricted, prohibited, unknown or overdue is blocked |
+| Safe HTTPS Inspector | Up to 10 GET-only public HTTPS requests including robots.txt, port 443, checked public IP pinned for TLS | No POST, auth, cookies, query strings, payloads, redirects or private targets |
+| Link Discovery Agent | Discovers one level of same-host public-looking HTML links; applies robots policy to each | No forms or accounts, admin, API, checkout or opaque paths |
+| Passive Web Analyst | Examines HTTP response headers and cookie **flags** for review signals | Missing headers are not proven vulnerabilities |
+| Source Code Analyst | Parses user-provided snippets for code smells | Only offline sources; does not execute code |
+| SAST Importer | Normalizes user-provided Semgrep and SARIF findings | No source-level exploitability assertions |
+| Dedup & Triage | Stable fingerprints, conservative labels, suppresses exact duplicates | No semantic proof of cause |
+| Evidence Correlator | Groups related signals by host and category | No automatic exploit-chain assertions |
+| Notification Agent | In-app alerts for candidates and policy reviews | No push/email secrets |
+| Report Guardian | Manually attested four-part checklist, validation notes, Markdown drafts | Does not submit reports or confirm correctness |
+| Local AI Reviewer (optional) | Ollama comments on reduced observation metadata | Most agents are rule-based; output is advisory |
+
+## Storage and APIs
+
+- FastAPI + Pydantic, SQLite, responsive vanilla JS/CSS UI, local optional Ollama.
+- `programs` stores operator-provided rules, scope and separate live approval.
+- `policy_snapshots` records scope/policy digests and an operator's attestation note, **not** a verified archival copy of the external brief.
+- `live_runs` stores program, approved seed URL, max GET count, discovery depth, results, sanitized request paths and statuses. State is `Queued`, `Running`, `Completed`, `Partial`, `Failed` or `Interrupted`.
+- `artifacts` stores sanitized derived observations; `findings` stores generated candidate detections, provenance, status and reviewer notes.
+- `notifications`, `activity`, `agent_runs` and `report_gate` provide workflow tracking.
+- Exact host allowlist + explicit `*.domain` subdomain wildcard, with exclusions taking priority. Live page discovery remains on the same hostname as the seed, and the live seed hostname must also be an **exact** allowlist entry (wildcard-only approval is rejected).
+- `GET /api/platforms/...` is read-only for official platform APIs; `POST /api/live/runs` is the operator-triggered live job endpoint.
+
+## Security controls and limitations
+
+1. **Program rules:** human checks each bounty brief, current announcements, permissions and scope. An asset appearing in API scope is not automatic testing permission.
+2. **Independent approval gates:** a current policy attestation, an explicit `Permitted` automation setting, a second manual live approval and per-run checkbox are all required. Scope edits revoke live approval. Revocation stops subsequent target requests and blocks persistence from a request in flight where possible.
+3. **SSRF and network guard:** only HTTPS on port 443 to public DNS names, with DNS resolution screened for non-global IPs and TLS pinned to the checked address. No proxies, redirects, URL credentials, non-443 ports or URL query strings are supported. These checks reduce risk, not guarantee safety across all possible DNS/infrastructure patterns.
+4. **Low intensity:** single concurrent live job, maximum ten GET attempts, default 1.25s delay between page requests, robots.txt consulted and fail-closed on non-404 errors. `robots.txt` is **not** a substitute for authorization.
+5. **Dangerous-looking paths:** login, admin, API, account, payment, orders, auth, signout, reset, private and many others are denied. GET can still have side effects on some systems; this parser does not prove read-only semantics of every page.
+6. **Sensitive data:** URL queries are forbidden for live mode and stripped for offline artifacts; cookie **values** and HTML bodies are not intentionally retained. Sanitization is best effort, so do not use real sensitive credentials or confidential customer data in the starter.
+7. **Localhost only:** the UI has no actual authentication or per-user access control. Bind exclusively to 127.0.0.1, never deploy on a public network. It has best-effort Origin and TrustedHost checks, not production-grade CSRF/session protections.
+8. **Human disclosure:** all findings remain `Needs Review` until independently validated. Reports are generated as drafts for manual submission through approved platform channels. No automated exploitation, out-of-scope probing or bulk reports.
+9. **Automated tests:** synthetic-only tests exercise approval gates, URL filtering, robots rules, scope changes, dedup, storage privacy and report release checks. No real bounty program is contacted in tests.
+
+## What is explicitly not implemented
+
+- Browser-based login flows, authenticated scanning, fuzzing, injection payloads, access-control probes, exploitation, account modification, rate-limit stress tests, security bypasses, or unrestricted crawling.
+- Autonomous model-controlled networking or autonomous report submission.
+- Per-program reliable announcement polling, scope policy OCR, verified permission retrieval or program-specific contractual enforcement.
+- Encrypted at-rest data, external secrets vault, MFA/login, distributed queue, PostgreSQL, external notifications, production audit-log signing or internet hosting.
+
+## Production roadmap
+
+See `ROADMAP.md`. The next recommended phase is secure access control, durable queue processing, verified policies, encrypted evidence, additional offline static-analysis integrations and stronger AI evaluation, **before** expanding any target-network activity.

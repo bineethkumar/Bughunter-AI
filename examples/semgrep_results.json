@@ -1,0 +1,13 @@
+{
+  "results": [
+    {
+      "check_id": "demo.security-rule",
+      "path": "src/server.py",
+      "start": {"line": 18},
+      "extra": {
+        "severity": "WARNING",
+        "message": "Example synthetic result requiring manual validation"
+      }
+    }
+  ]
+}
