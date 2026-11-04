@@ -19,3 +19,10 @@
 - Add a separate authorization workspace and manual case-validation notes.
 - Preserve v3.1 data with an additive SQLite migration and a legacy `unspecified` relationship label.
 - Add 8 offline, synthetic regression tests; 48 passing tests total.
+
+## v4.1 — Offline Session & Business Workflow Intelligence
+- Add operator-attested ordered session events and state-machine candidate analysis.
+- Add manual business transition policies and evidence-based policy-mismatch review cases.
+- Add dedicated dashboard view, synthetic scenarios and review workflow.
+- Persist abstract event labels only; reject raw URL, cookie, secret, and body fields.
+- Include regression tests and an additive migration. Existing v4.0 functionality is preserved.

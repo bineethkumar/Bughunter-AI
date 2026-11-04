@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz
+from . import platforms, operations, live, appmap, authz, behavior
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -118,6 +118,7 @@ def init_db():
         operations.migrate(conn)
         appmap.migrate(conn)
         authz.migrate(conn)
+        behavior.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -213,6 +214,47 @@ class AuthzReviewIn(BaseModel):
     state: str
     reviewer_notes: str = Field(default='', max_length=3000)
 
+
+
+class BehaviorEventIn(BaseModel):
+    # Extra fields are refused to avoid accidentally accepting raw HAR/cookie data.
+    model_config = {'extra': 'forbid'}
+    kind: str
+    session_label: str = Field(min_length=1, max_length=32)
+    actor_label: str = Field(min_length=1, max_length=32)
+    action: str
+    outcome: str
+    evidence_source: str
+    resource_relation: str = 'unspecified'
+    workflow_name: str = ''
+    from_state: str = ''
+    to_state: str = ''
+
+
+class BehaviorImportIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    scenario_label: str = Field(min_length=1, max_length=32)
+    events: list[BehaviorEventIn] = Field(min_length=1, max_length=behavior.MAX_EVENTS)
+
+
+class BehaviorPolicyIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    workflow_name: str
+    role_label: str
+    action: str
+    from_state: str
+    to_state: str
+    expected: str
+    source: str = 'operator_defined'
+
+
+class BehaviorReviewIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    state: str
+    reviewer_notes: str = Field(default='', max_length=3000)
 
 class ReviewIn(BaseModel):
     status: str
@@ -513,6 +555,79 @@ def review_authz_case(case_id: int, payload: AuthzReviewIn):
         event(c,'authz',f'Authorization case #{case_id} marked {payload.state}')
         return result
 
+
+
+# v4.1: offline, operator-labeled session and business workflow intelligence.
+def _behavior_program(conn, program_id: int, *, for_write: bool = True):
+    program = conn.execute('SELECT * FROM programs WHERE id=?',(program_id,)).fetchone()
+    if program is None:
+        raise HTTPException(404, 'Program not found')
+    if for_write:
+        if not program['authorized']:
+            raise HTTPException(403, 'Program must be authorized')
+        if operations.policy_due(program,operations.get_settings(conn)['policy_review_days']):
+            raise HTTPException(403,'Program policy review is due')
+    return program
+
+
+@app.post('/api/behavior/import', status_code=201)
+def import_behavior(data: BehaviorImportIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            result = behavior.ingest(conn,program_id=data.program_id,
+                scenario_label=data.scenario_label,
+                events=[x.model_dump() for x in data.events],timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        event(conn,'behavior',f'Imported {result["accepted"]} abstract events for program #{data.program_id}')
+        return result
+
+
+@app.post('/api/behavior/policies', status_code=201)
+def save_behavior_policy(data: BehaviorPolicyIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            policy_id=behavior.save_policy(conn,program_id=data.program_id,
+                workflow_name=data.workflow_name,role_label=data.role_label,
+                action=data.action,from_state=data.from_state,to_state=data.to_state,
+                expected=data.expected,source=data.source,timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        event(conn,'behavior',f'Updated workflow expectation #{policy_id} for program #{data.program_id}')
+        return {'policy_id':policy_id,'message':'Stored an operator-defined expectation; no live tests performed'}
+
+
+@app.get('/api/behavior/overview')
+def behavior_overview(program_id: int):
+    with connect() as conn:
+        program=_behavior_program(conn,program_id,for_write=False)
+        return {'program_id':program_id,'program_name':program['name'],
+                'policies':behavior.get_policies(conn,program_id),
+                'batches':behavior.get_batches(conn,program_id)}
+
+
+@app.post('/api/behavior/evaluate')
+def evaluate_behavior(program_id: int):
+    with connect() as conn:
+        _behavior_program(conn,program_id)
+        return behavior.evaluate(conn,program_id=program_id,timestamp=stamp())
+
+
+@app.post('/api/behavior/cases/{case_id}/review')
+def review_behavior(case_id: int,data: BehaviorReviewIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            result=behavior.review(conn,program_id=data.program_id,case_id=case_id,
+                state=data.state,notes=data.reviewer_notes)
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+        event(conn,'behavior',f'Behavior case #{case_id} marked {data.state}')
+        return result
 
 @app.get('/api/artifacts')
 def artifacts():

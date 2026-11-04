@@ -1,3 +1,50 @@
+# BugHunt AI v4.1 — Session & Workflow Intelligence
+
+> **Local-only research application.** The v4.1 module analyzes *manually attested abstract events* collected in authorized test environments. It is not a live pentester, an automated authentication tester, or proof of a vulnerability. It does not use cookies, session tokens, raw requests, response bodies, or other secrets. Keep the unauthenticated dashboard bound to localhost.
+
+## What's new in v4.1
+
+- Offline **Session & workflow** workspace in the sidebar.
+- Ordered session-state reasoning: login, logout/expiry and subsequent abstract protected-read observations.
+- Explicitly declared business-workflow allow/deny transition rules (role, workflow, action, from/to state).
+- Unverified research cases for attested server-side post-logout access, possible foreign-resource access and expected-deny workflow outcomes.
+- UI-only or unknown outcomes are inconclusive; no submission is made to HackerOne or Bugcrowd.
+- Additive SQLite tables, synthetic fixtures and regression tests preserving all v4.0 modules.
+
+## Quick start on Windows
+
+1. Stop the old dashboard/worker, and **back up** `data/bughunt.sqlite3`.
+2. Copy your data directory into v4.1 as described in `UPGRADE_FROM_V4_0.md`.
+3. Run `run_windows.bat` from this release folder (Python 3.10+).
+4. Visit `http://127.0.0.1:8000` and select **Session & workflow**.
+5. Select `Demo Sandbox`. Import `examples/behavior/session_logout_synthetic.json` with scenario label `Demo session`.
+6. Select **Evaluate stored evidence**. Expect one *unverified* post-logout review candidate.
+7. Import `examples/behavior/workflow_synthetic.json`; add rule `purchase` / role `Member` / `approve` / `requested` → `approved` / expected **deny** / source `test_plan`.
+8. Evaluate again. Expect a second *unverified* workflow candidate. None represents a live vulnerability.
+
+To validate the installation: `python -m pip install -r requirements-dev.txt` and `python -m unittest discover -s tests -q`.
+
+## Abstract event format
+
+See the three `.json` examples under `examples/behavior/`. Import files contain an `events` array. Each event must include **exactly** these keys:
+
+`kind`, `session_label`, `actor_label`, `action`, `outcome`, `evidence_source`, `resource_relation`, `workflow_name`, `from_state`, `to_state`.
+
+- Session actions: `login`, `logout`, `expire`, `protected_read`. Leave workflow fields `""`.
+- Workflow actions: `request`, `approve`, `fulfill`, `cancel`, `refund`, `update`, `submit`, `complete`.
+- Outcomes: `allowed`, `denied`, `unknown`; evidence sources: `server_response`, `browser_ui`, `manual_note`.
+- Resource relation: `self`, `other`, `shared`, `unspecified` (human-labeled, not automatically discovered).
+- Use **synthetic** short actor/session labels. Never enter a real person’s name, email, bearer token, session identifier, URL or HTTP body.
+- A server response labeled `allowed` is **your observation**, not independently corroborated by the software. Mislabeling produces false positives.
+
+Endpoints: `POST /api/behavior/import`, `POST /api/behavior/policies`, `GET /api/behavior/overview?program_id=N`, `POST /api/behavior/evaluate?program_id=N`, `POST /api/behavior/cases/{case_id}/review`.
+
+## Detection limitations
+
+The workflow engine makes **no external requests**, and cannot establish actual resource ownership, protected-content delivery, session invalidation, monetary impact or whether a state transition was permitted. UI-only observations never become post-logout candidates. Independent verification of authorization and program eligibility remains mandatory. This module has not been benchmarked against real-world bounty findings.
+
+---
+
 # BugHunt AI v3.1 — Application Mapping Release
 
 > **Purpose:** A local-first security research workstation with a controlled **opt-in live HTTPS review** for individually approved public program assets. It also processes imported evidence, monitors program rules, prepares reports, and requires human verification. Live mode only performs a bounded number of non-authenticated, GET-only checks. It never attempts exploitation, state changes, or automated bounty submissions. Most agents are deterministic; Ollama is an optional local AI reviewer. **Not safe to expose on the internet: there is no user authentication.**

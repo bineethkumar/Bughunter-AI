@@ -1,0 +1,6 @@
+{
+  "events": [
+    {"kind":"workflow","session_label":"Scenario B","actor_label":"Member","action":"request","outcome":"allowed","evidence_source":"server_response","resource_relation":"self","workflow_name":"purchase","from_state":"draft","to_state":"requested"},
+    {"kind":"workflow","session_label":"Scenario B","actor_label":"Member","action":"approve","outcome":"allowed","evidence_source":"server_response","resource_relation":"self","workflow_name":"purchase","from_state":"requested","to_state":"approved"}
+  ]
+}

@@ -100,3 +100,7 @@ This roadmap separates **running today** from **architecture recommended for lat
 
 ### v4.1 planned
 - Session-state and application workflow evidence models over non-sensitive fixtures, with non-destructive replay only in controlled test applications.
+
+## v4.1 release milestone
+
+Implemented offline session state transitions, abstract workflow action policy comparisons, and reviewer cases. v4.2 should add structured research-case collaboration and provenance links; it must not infer real-world exploitability from abstract events.
