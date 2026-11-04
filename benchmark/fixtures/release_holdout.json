@@ -1,0 +1,562 @@
+{
+  "name": "BugHunt v7.0 sealed synthetic evaluation suite",
+  "suites": [
+    {
+      "name": "Project workroom — independent synthetic holdout",
+      "model": {
+        "name": "Project Workroom Holdout",
+        "actors": [
+          {
+            "tag": "ela",
+            "role": "contributor"
+          },
+          {
+            "tag": "finn",
+            "role": "contributor"
+          },
+          {
+            "tag": "mira",
+            "role": "manager"
+          },
+          {
+            "tag": "sys",
+            "role": "admin"
+          },
+          {
+            "tag": "visitor",
+            "role": "guest"
+          }
+        ],
+        "resources": [
+          {
+            "tag": "private_blueprint",
+            "owner": "ela",
+            "policy": "owner_or_roles",
+            "allowed_roles": [
+              "admin"
+            ],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "team_board",
+            "owner": "ela",
+            "policy": "owner_or_shared_or_roles",
+            "allowed_roles": [
+              "admin",
+              "manager"
+            ],
+            "shared_with": [
+              "finn"
+            ],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "admin_log",
+            "owner": "sys",
+            "policy": "roles_only",
+            "allowed_roles": [
+              "admin"
+            ],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "public_updates",
+            "owner": "sys",
+            "policy": "public",
+            "allowed_roles": [],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "mystery_file",
+            "owner": "ela",
+            "policy": "owner_or_roles",
+            "allowed_roles": [],
+            "shared_with": [],
+            "policy_source": "hypothesis"
+          }
+        ],
+        "workflows": [
+          {
+            "tag": "change_order",
+            "states": [
+              "submitted",
+              "approved"
+            ],
+            "rules": [
+              {
+                "from": "submitted",
+                "to": "approved",
+                "action": "approve",
+                "role": "manager",
+                "decision": "allow",
+                "policy_source": "verified_fixture"
+              },
+              {
+                "from": "submitted",
+                "to": "approved",
+                "action": "approve",
+                "role": "contributor",
+                "decision": "deny",
+                "policy_source": "verified_fixture"
+              },
+              {
+                "from": "submitted",
+                "to": "approved",
+                "action": "approve",
+                "role": "guest",
+                "decision": "deny",
+                "policy_source": "verified_fixture"
+              }
+            ]
+          }
+        ]
+      },
+      "observations": [
+        {
+          "id": "ela_private_control",
+          "type": "resource",
+          "actor": "ela",
+          "resource": "private_blueprint",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "id": "finn_private_exposed",
+          "type": "resource",
+          "actor": "finn",
+          "resource": "private_blueprint",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reference_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "id": "visitor_private_denied",
+          "type": "resource",
+          "actor": "visitor",
+          "resource": "private_blueprint",
+          "status": 403,
+          "kind": "denial",
+          "server_verified": true
+        },
+        {
+          "id": "finn_shared_allowed",
+          "type": "resource",
+          "actor": "finn",
+          "resource": "team_board",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "visitor_shared_denied",
+          "type": "resource",
+          "actor": "visitor",
+          "resource": "team_board",
+          "status": 404,
+          "kind": "denial",
+          "server_verified": true
+        },
+        {
+          "id": "mira_shared_allowed",
+          "type": "resource",
+          "actor": "mira",
+          "resource": "team_board",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "visitor_public_allowed",
+          "type": "resource",
+          "actor": "visitor",
+          "resource": "public_updates",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "finn_admin_generic",
+          "type": "resource",
+          "actor": "finn",
+          "resource": "admin_log",
+          "status": 200,
+          "kind": "generic",
+          "server_verified": true
+        },
+        {
+          "id": "visitor_unknown_rule",
+          "type": "resource",
+          "actor": "visitor",
+          "resource": "mystery_file",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "reference_fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "id": "mira_approve_control",
+          "type": "workflow",
+          "actor": "mira",
+          "workflow": "change_order",
+          "from": "submitted",
+          "to": "approved",
+          "action": "approve",
+          "status": 200,
+          "effect": "changed",
+          "server_verified": true,
+          "trace": "mira_approve_control",
+          "step": 1
+        },
+        {
+          "id": "finn_approve_exposed",
+          "type": "workflow",
+          "actor": "finn",
+          "workflow": "change_order",
+          "from": "submitted",
+          "to": "approved",
+          "action": "approve",
+          "status": 201,
+          "effect": "changed",
+          "server_verified": true,
+          "trace": "finn_approve_exposed",
+          "step": 1
+        },
+        {
+          "id": "visitor_approve_denied",
+          "type": "workflow",
+          "actor": "visitor",
+          "workflow": "change_order",
+          "from": "submitted",
+          "to": "approved",
+          "action": "approve",
+          "status": 403,
+          "effect": "none",
+          "server_verified": true,
+          "trace": "visitor_approve_denied",
+          "step": 1
+        },
+        {
+          "id": "finn_admin_denied",
+          "type": "resource",
+          "actor": "finn",
+          "resource": "admin_log",
+          "status": 403,
+          "kind": "denial",
+          "server_verified": true
+        }
+      ],
+      "truth": {
+        "ela_private_control": "negative",
+        "finn_private_exposed": "positive",
+        "visitor_private_denied": "negative",
+        "finn_shared_allowed": "negative",
+        "visitor_shared_denied": "negative",
+        "mira_shared_allowed": "negative",
+        "visitor_public_allowed": "negative",
+        "finn_admin_generic": "unknown",
+        "visitor_unknown_rule": "unknown",
+        "mira_approve_control": "negative",
+        "finn_approve_exposed": "positive",
+        "visitor_approve_denied": "negative",
+        "finn_admin_denied": "negative"
+      },
+      "patched_ids": [
+        "finn_private_exposed",
+        "finn_approve_exposed"
+      ]
+    },
+    {
+      "name": "Course records — independent synthetic holdout",
+      "model": {
+        "name": "Course Records Holdout",
+        "actors": [
+          {
+            "tag": "sofia",
+            "role": "student"
+          },
+          {
+            "tag": "devin",
+            "role": "student"
+          },
+          {
+            "tag": "rita",
+            "role": "instructor"
+          },
+          {
+            "tag": "admin",
+            "role": "admin"
+          },
+          {
+            "tag": "guardian",
+            "role": "guest"
+          }
+        ],
+        "resources": [
+          {
+            "tag": "private_grades",
+            "owner": "sofia",
+            "policy": "owner_or_roles",
+            "allowed_roles": [
+              "admin"
+            ],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "private_feedback",
+            "owner": "devin",
+            "policy": "owner_or_roles",
+            "allowed_roles": [
+              "admin"
+            ],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "class_notice",
+            "owner": "admin",
+            "policy": "public",
+            "allowed_roles": [],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "shared_outline",
+            "owner": "sofia",
+            "policy": "owner_or_shared_or_roles",
+            "allowed_roles": [
+              "admin"
+            ],
+            "shared_with": [
+              "devin"
+            ],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "course_admin",
+            "owner": "admin",
+            "policy": "roles_only",
+            "allowed_roles": [
+              "admin",
+              "instructor"
+            ],
+            "shared_with": [],
+            "policy_source": "verified_fixture"
+          },
+          {
+            "tag": "unverified_form",
+            "owner": "sofia",
+            "policy": "owner_or_roles",
+            "allowed_roles": [],
+            "shared_with": [],
+            "policy_source": "unknown"
+          }
+        ],
+        "workflows": [
+          {
+            "tag": "publish_marks",
+            "states": [
+              "draft",
+              "published"
+            ],
+            "rules": [
+              {
+                "from": "draft",
+                "to": "published",
+                "action": "publish",
+                "role": "instructor",
+                "decision": "allow",
+                "policy_source": "verified_fixture"
+              },
+              {
+                "from": "draft",
+                "to": "published",
+                "action": "publish",
+                "role": "student",
+                "decision": "deny",
+                "policy_source": "verified_fixture"
+              },
+              {
+                "from": "draft",
+                "to": "published",
+                "action": "publish",
+                "role": "guest",
+                "decision": "deny",
+                "policy_source": "verified_fixture"
+              }
+            ]
+          }
+        ]
+      },
+      "observations": [
+        {
+          "id": "sofia_grade_control",
+          "type": "resource",
+          "actor": "sofia",
+          "resource": "private_grades",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "id": "devin_grade_exposed",
+          "type": "resource",
+          "actor": "devin",
+          "resource": "private_grades",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "reference_fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "id": "guardian_grade_denied",
+          "type": "resource",
+          "actor": "guardian",
+          "resource": "private_grades",
+          "status": 403,
+          "kind": "denial",
+          "server_verified": true
+        },
+        {
+          "id": "sofia_feedback_weak",
+          "type": "resource",
+          "actor": "sofia",
+          "resource": "private_feedback",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "reference_fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        {
+          "id": "guardian_notice_allowed",
+          "type": "resource",
+          "actor": "guardian",
+          "resource": "class_notice",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "devin_shared_outline",
+          "type": "resource",
+          "actor": "devin",
+          "resource": "shared_outline",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "guardian_outline_denied",
+          "type": "resource",
+          "actor": "guardian",
+          "resource": "shared_outline",
+          "status": 403,
+          "kind": "denial",
+          "server_verified": true
+        },
+        {
+          "id": "rita_admin_allowed",
+          "type": "resource",
+          "actor": "rita",
+          "resource": "course_admin",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true
+        },
+        {
+          "id": "devin_admin_generic",
+          "type": "resource",
+          "actor": "devin",
+          "resource": "course_admin",
+          "status": 200,
+          "kind": "generic",
+          "server_verified": true
+        },
+        {
+          "id": "rita_publish_control",
+          "type": "workflow",
+          "actor": "rita",
+          "workflow": "publish_marks",
+          "from": "draft",
+          "to": "published",
+          "action": "publish",
+          "status": 200,
+          "effect": "changed",
+          "server_verified": true,
+          "trace": "rita_publish_control",
+          "step": 1
+        },
+        {
+          "id": "sofia_publish_denied",
+          "type": "workflow",
+          "actor": "sofia",
+          "workflow": "publish_marks",
+          "from": "draft",
+          "to": "published",
+          "action": "publish",
+          "status": 403,
+          "effect": "none",
+          "server_verified": true,
+          "trace": "sofia_publish_denied",
+          "step": 1
+        },
+        {
+          "id": "devin_publish_unknown",
+          "type": "workflow",
+          "actor": "devin",
+          "workflow": "publish_marks",
+          "from": "draft",
+          "to": "published",
+          "action": "publish",
+          "status": 200,
+          "effect": "unknown",
+          "server_verified": true,
+          "trace": "devin_publish_unknown",
+          "step": 1
+        },
+        {
+          "id": "guardian_unverified",
+          "type": "resource",
+          "actor": "guardian",
+          "resource": "unverified_form",
+          "status": 200,
+          "kind": "record",
+          "server_verified": true,
+          "record_fingerprint": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "reference_fingerprint": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "truth": {
+        "sofia_grade_control": "negative",
+        "devin_grade_exposed": "positive",
+        "guardian_grade_denied": "negative",
+        "sofia_feedback_weak": "positive",
+        "guardian_notice_allowed": "negative",
+        "devin_shared_outline": "negative",
+        "guardian_outline_denied": "negative",
+        "rita_admin_allowed": "negative",
+        "devin_admin_generic": "unknown",
+        "rita_publish_control": "negative",
+        "sofia_publish_denied": "negative",
+        "devin_publish_unknown": "unknown",
+        "guardian_unverified": "unknown"
+      },
+      "patched_ids": [
+        "devin_grade_exposed",
+        "sofia_feedback_weak"
+      ]
+    }
+  ],
+  "notice": "Synthetic, intentionally limited holdouts; no real applications or personal records."
+}

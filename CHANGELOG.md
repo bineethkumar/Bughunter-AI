@@ -1,3 +1,13 @@
+## v7.0 — Integrated local research evaluation
+
+- Two independently structured synthetic application holdouts (project workroom, course records) with separated ground truth and patched controls.
+- Reproducible release benchmark measures review-priority precision, recall, false positives, false negatives and inconclusive-case abstention.
+- A known true issue missing a matching permitted control remains preliminary, exposing an intentional false negative rather than inflating recall.
+- Program-isolated, read-only workflow pulse: application models, authorization/session review cases, research investigations, artifacts and manually marked findings.
+- New Research evaluation UI and protected GET-only benchmark/program endpoints.
+- Offline benchmark incorporated into GitHub Actions; no new database tables or live testing capabilities.
+- Explicit documentation of the remaining research and public-deployment limitations.
+
 ## v6.3 — Evidence-grounded reasoning
 
 - Added offline evidence-cited research dossiers for v6.2 policy models and observations.

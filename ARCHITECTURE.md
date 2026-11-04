@@ -1,3 +1,21 @@
+## v7.0 synthetic evaluation boundary
+
+`benchmark.release_runner` reads only the bundled hand-authored
+`benchmark/fixtures/release_holdout.json` datasets and calls the existing
+`app.reasoning.assess` model. Separated ground-truth labels are used only
+for scoring. There is **no network listener, target scanning, live session
+capture, exploit replay or automatic report submission in the benchmark**.
+
+`app.release_eval.pulse` reads aggregate, program-filtered SQLite counts
+only after the API's existing authorization and policy-currentness checks.
+`/api/release/benchmark` evaluates fixed synthetic data and
+`/api/release/program` returns the scoped aggregate view. Both are GET-only
+and render in the local dashboard with text-only DOM assignment.
+
+This integration does not change the earlier local security threat model;
+neither the live SQLite file nor all evidence becomes encrypted merely by
+installing v7.0. See `RELEASE_EVALUATION_V7.md` for scoring assumptions.
+
 # v5.1 — Local Deployment Hardening Addendum
 
 `app/backup.py` uses an in-memory SQLite backup snapshot, scrypt key derivation (N=32768, r=8, p=1), and AES-256-GCM authenticated encryption, written in an exclusive new `.bhenc` file. A custom versioned header includes a random salt and nonce and is bound as associated data. Backups are limited to 256 MiB, require Python 3.11+ for `sqlite3.serialize`, and never replace a live database. Backup integrity is checked before encryption and on decryption. This protects **archive files only**, not the plaintext live SQLite database. The transient plaintext exists in process RAM while encrypting/decrypting.

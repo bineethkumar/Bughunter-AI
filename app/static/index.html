@@ -28,6 +28,7 @@
       <button class="navitem" data-view="operations"><span>⚙</span> Automation hub</button>
       <button class="navitem" data-view="live"><span>◎</span> Live assessments</button>
       <button class="navitem" data-view="notifications"><span>◉</span> Alerts <b id="nav-alert-count" class="nav-count">0</b></button>
+      <button class="navitem" data-view="evaluation"><span>◉</span> Research evaluation</button>
       <button class="navitem" data-view="release-tools"><span>⌘</span> Release tools</button>
     </nav>
     <div class="sidebar-label" style="margin-top:30px">SYSTEM STATUS</div>
@@ -229,6 +230,30 @@
         <div class="panel" id="notifications-list"></div>
       </section>
     
+      <section id="view-evaluation" class="view">
+        <div class="page-head"><div><div class="eyebrow">V7.0 / RESEARCH VALIDATION</div>
+          <h1>Research <span class="accent">evaluation.</span></h1>
+          <p>Review authorized program progress and measure the classifier against controlled synthetic holdouts.</p></div></div>
+        <div class="notice"><strong>Read-only and offline:</strong> these indicators do not prove that any real vulnerability was discovered. No credentials, live request replay or bounty targets are used by this workspace.</div>
+        <div class="panel" style="padding:20px;margin-top:18px">
+          <div class="panel-eyebrow">SYNTHETIC BENCHMARK / KNOWN GROUND TRUTH</div>
+          <h3>Classifier evaluation</h3>
+          <p class="tiny muted">Two separately authored, intentionally limited application scenarios. Reports review-priority precision, recall, misses and abstentions.</p>
+          <label class="tiny muted"><input type="checkbox" id="ev-patched"> Patched control — disable seeded faults</label>
+          <div class="page-actions" style="margin-top:12px"><button class="btn btn-primary" id="ev-benchmark">Run synthetic evaluation</button></div>
+          <pre id="ev-benchmark-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:450px;overflow:auto">No benchmark run yet.</pre>
+        </div>
+        <div class="panel" style="padding:20px;margin-top:18px">
+          <div class="panel-eyebrow">PROGRAM / RESEARCH ACTIVITY</div>
+          <h3>Integrated review pulse</h3>
+          <div class="form-grid"><div class="field"><label for="ev-program">Authorized program</label>
+            <select id="ev-program" class="input"></select></div></div>
+          <button class="btn btn-outline" id="ev-pulse">Refresh program review</button>
+          <pre id="ev-pulse-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:450px;overflow:auto">Select a program to view aggregate counts.</pre>
+        </div>
+        <p id="ev-feedback" class="tiny muted" aria-live="polite"></p>
+      </section>
+
       <section id="view-release-tools" class="view">
         <div class="page-head"><div><div class="eyebrow">V6.0 / SECURE RESEARCH OPERATIONS</div><h1>Release <span class="accent">tools.</span></h1><p>Curated encrypted notes, case intelligence, offline tool exports, schedules and local readiness.</p></div></div>
         <div class="notice"><strong>Local workstation only.</strong> These features never discover or confirm vulnerabilities automatically. Never import credentials or raw customer data. Live assessments still require separate manual approval.</div>
@@ -300,5 +325,6 @@
 <script src="/static/research.js"></script>
 <script src="/static/release_tools.js"></script>
 <script src="/static/application_model.js"></script>
+<script src="/static/evaluation.js"></script>
 </body>
 </html>

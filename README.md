@@ -1,3 +1,11 @@
+# BugHunt AI v7.0 — Integrated Local Research and Synthetic Evaluation
+
+**v7.0 completes the current planned development roadmap.** The dashboard now includes a read-only **Research evaluation** workspace combining program-scoped research activity gates with a fixed, independently structured synthetic access-control benchmark. Run `python -m benchmark.release_runner` and `python -m benchmark.release_runner --patched`. See `RELEASE_EVALUATION_V7.md` and `UPGRADE_FROM_V6_3.md`.
+
+**Important:** v7.0 is a local-first AI-assisted research tool, not an autonomous vulnerability hunter, external audit certification or safely internet-deployable platform. Its known-violation holdout deliberately reveals one false negative. All research leads require independent human validation.
+
+---
+
 # BugHunt AI v6.3 — Evidence-grounded offline research dossiers
 
 The Application model workspace now generates traceable offline review dossiers using documented policy rules, permitted control observations, analyst counterevidence, and safe abstentions. Open the workspace, load the synthetic example and select **Build research dossier**. Run the synthetic test harness with `python -m benchmark.reasoning_runner` and `python -m benchmark.reasoning_runner --patched`. Review `UPGRADE_FROM_V6_2.md` for the full trust model. This is not a live IDOR scanner, proof of impact, or automatic bounty submission. Local Ollama commentary remains optional and cannot override structured conclusions.
