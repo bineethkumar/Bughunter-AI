@@ -45,6 +45,20 @@
       say('Evaluated offline; all candidates require human validation.');
     }catch(e){say(e.message,true);}
   });
+  el('am-reason').addEventListener('click',async()=>{
+    try {
+      const mid=Number(el('am-model').value),pid=Number(el('am-program').value);
+      if(!mid||!pid) throw Error('Select a saved application model first');
+      const observations=JSON.parse(el('am-events-json').value);
+      const counterevidence=JSON.parse(el('am-counter-json').value||'[]');
+      const optional=el('am-reason-llm').checked?'true':'false';
+      const result=await api('/api/application-models/'+mid+'/reason?program_id='+pid+
+        '&include_local_llm='+optional,{method:'POST',
+        body:JSON.stringify({observations,counterevidence})});
+      el('am-reason-results').textContent=JSON.stringify(result,null,2);
+      say('Offline research dossier generated. Evidence and impact require human validation.');
+    } catch(e) {say(e.message,true);}
+  });
   el('nav').addEventListener('click',e=>{
     if(e.target.closest('[data-view="models"]'))reload().catch(err=>say(err.message,true));
   });
