@@ -13,6 +13,10 @@
       {
         "tag": "admin",
         "role": "admin"
+      },
+      {
+        "tag": "maria",
+        "role": "manager"
       }
     ],
     "resources": [
