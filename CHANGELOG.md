@@ -85,3 +85,10 @@
 - Add a differential classifier that requires both a verified deny policy and matching synthetic reference fingerprints before marking a candidate; unknown policies and generic 200s remain inconclusive.
 - Report TP/FP/TN/FN, precision, recall, and abstentions. Add negative, positive, and patched-app regression tests.
 - Explicitly exclude real credentials, network traffic, third-party replay, and claims of real-world IDOR detection.
+
+
+## v6.2 — Application Intelligence
+- Offline actor/role, resource/owner/sharing, and workflow-state policies with provenance.
+- Conservative evidence classification and structured review results; unknown 200 responses are inconclusive.
+- Program-scoped, policy-revision-bound model storage; no observation persistence.
+- Dashboard, localhost APIs, independent 17-case synthetic benchmark and new regression coverage.

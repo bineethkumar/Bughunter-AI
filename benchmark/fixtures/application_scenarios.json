@@ -1,0 +1,345 @@
+{
+  "model": {
+    "name": "Synthetic Project and Invoice Workspace",
+    "actors": [
+      {
+        "tag": "alice",
+        "role": "member"
+      },
+      {
+        "tag": "bob",
+        "role": "member"
+      },
+      {
+        "tag": "cara",
+        "role": "member"
+      },
+      {
+        "tag": "maria",
+        "role": "manager"
+      },
+      {
+        "tag": "admin",
+        "role": "admin"
+      },
+      {
+        "tag": "visitor",
+        "role": "guest"
+      }
+    ],
+    "resources": [
+      {
+        "tag": "alice_report",
+        "owner": "alice",
+        "policy": "owner_or_roles",
+        "allowed_roles": [
+          "admin"
+        ],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      },
+      {
+        "tag": "bob_report",
+        "owner": "bob",
+        "policy": "owner_or_roles",
+        "allowed_roles": [
+          "admin"
+        ],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      },
+      {
+        "tag": "shared_project",
+        "owner": "alice",
+        "policy": "owner_or_shared_or_roles",
+        "allowed_roles": [
+          "manager",
+          "admin"
+        ],
+        "shared_with": [
+          "bob"
+        ],
+        "policy_source": "documented_policy"
+      },
+      {
+        "tag": "admin_audit",
+        "owner": "admin",
+        "policy": "roles_only",
+        "allowed_roles": [
+          "admin"
+        ],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      },
+      {
+        "tag": "public_status",
+        "owner": "admin",
+        "policy": "public",
+        "allowed_roles": [],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      },
+      {
+        "tag": "unknown_doc",
+        "owner": "alice",
+        "policy": "owner_or_roles",
+        "allowed_roles": [],
+        "shared_with": [],
+        "policy_source": "hypothesis"
+      }
+    ],
+    "workflows": [
+      {
+        "tag": "invoice",
+        "states": [
+          "draft",
+          "approved",
+          "paid"
+        ],
+        "rules": [
+          {
+            "from": "draft",
+            "to": "approved",
+            "action": "approve",
+            "role": "manager",
+            "decision": "allow",
+            "policy_source": "verified_fixture"
+          },
+          {
+            "from": "draft",
+            "to": "approved",
+            "action": "approve",
+            "role": "member",
+            "decision": "deny",
+            "policy_source": "verified_fixture"
+          },
+          {
+            "from": "approved",
+            "to": "paid",
+            "action": "pay",
+            "role": "admin",
+            "decision": "allow",
+            "policy_source": "documented_policy"
+          },
+          {
+            "from": "approved",
+            "to": "paid",
+            "action": "pay",
+            "role": "member",
+            "decision": "deny",
+            "policy_source": "verified_fixture"
+          }
+        ]
+      },
+      {
+        "tag": "shipment",
+        "states": [
+          "created",
+          "dispatched"
+        ],
+        "rules": [
+          {
+            "from": "created",
+            "to": "dispatched",
+            "action": "dispatch",
+            "role": "member",
+            "decision": "deny",
+            "policy_source": "hypothesis"
+          }
+        ]
+      }
+    ]
+  },
+  "observations": [
+    {
+      "id": "a_owner",
+      "type": "resource",
+      "actor": "alice",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "b_private_leak",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reference_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "c_private_denial",
+      "type": "resource",
+      "actor": "cara",
+      "resource": "alice_report",
+      "status": 403,
+      "kind": "denial",
+      "server_verified": true
+    },
+    {
+      "id": "b_own",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "bob_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "b_sharing",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "shared_project",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "c_sharing_denied",
+      "type": "resource",
+      "actor": "cara",
+      "resource": "shared_project",
+      "status": 404,
+      "kind": "denial",
+      "server_verified": true
+    },
+    {
+      "id": "m_project",
+      "type": "resource",
+      "actor": "maria",
+      "resource": "shared_project",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "v_public",
+      "type": "resource",
+      "actor": "visitor",
+      "resource": "public_status",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "v_admin_generic",
+      "type": "resource",
+      "actor": "visitor",
+      "resource": "admin_audit",
+      "status": 200,
+      "kind": "generic",
+      "server_verified": true
+    },
+    {
+      "id": "b_admin_mismatch",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "admin_audit",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "reference_fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "id": "b_unknown_rule",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "unknown_doc",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "reference_fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "id": "c_ui_only",
+      "type": "resource",
+      "actor": "cara",
+      "resource": "bob_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": false,
+      "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reference_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "m_approve",
+      "type": "workflow",
+      "actor": "maria",
+      "workflow": "invoice",
+      "from": "draft",
+      "to": "approved",
+      "action": "approve",
+      "status": 200,
+      "effect": "changed",
+      "server_verified": true,
+      "trace": "m_approve",
+      "step": 1
+    },
+    {
+      "id": "b_approve_unexpected",
+      "type": "workflow",
+      "actor": "bob",
+      "workflow": "invoice",
+      "from": "draft",
+      "to": "approved",
+      "action": "approve",
+      "status": 200,
+      "effect": "changed",
+      "server_verified": true,
+      "trace": "b_approve_unexpected",
+      "step": 1
+    },
+    {
+      "id": "c_approval_denied",
+      "type": "workflow",
+      "actor": "cara",
+      "workflow": "invoice",
+      "from": "draft",
+      "to": "approved",
+      "action": "approve",
+      "status": 403,
+      "effect": "none",
+      "server_verified": true,
+      "trace": "c_approval_denied",
+      "step": 1
+    },
+    {
+      "id": "admin_pay",
+      "type": "workflow",
+      "actor": "admin",
+      "workflow": "invoice",
+      "from": "approved",
+      "to": "paid",
+      "action": "pay",
+      "status": 200,
+      "effect": "changed",
+      "server_verified": true,
+      "trace": "admin_pay",
+      "step": 1
+    },
+    {
+      "id": "b_ship_unknown",
+      "type": "workflow",
+      "actor": "bob",
+      "workflow": "shipment",
+      "from": "created",
+      "to": "dispatched",
+      "action": "dispatch",
+      "status": 200,
+      "effect": "changed",
+      "server_verified": true,
+      "trace": "b_ship_unknown",
+      "step": 1
+    }
+  ],
+  "truth": [
+    "b_private_leak",
+    "b_approve_unexpected"
+  ]
+}

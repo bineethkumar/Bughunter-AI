@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
 from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
+from . import application_model
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -135,6 +136,7 @@ def init_db():
         security.migrate(conn)
         vault.migrate(conn)
         schedules.migrate(conn)
+        application_model.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -1353,3 +1355,57 @@ def ops_readiness():
     if not security.auth_required():
         raise HTTPException(403,"Secure administrator login must be enabled")
     return readiness.inspect(DB)
+
+
+# v6.2: Offline application intelligence; no request replay or credential handling.
+class ApplicationModelIn(BaseModel):
+    model_config = {"extra":"forbid"}
+    program_id: int = Field(ge=1)
+    model: dict
+
+class ApplicationObservationsIn(BaseModel):
+    model_config = {"extra":"forbid"}
+    observations: list[dict] = Field(max_length=250)
+
+def _current_model_program(conn, program_id):
+    p=conn.execute("SELECT * FROM programs WHERE id=?",(program_id,)).fetchone()
+    if p is None:
+        raise HTTPException(404,"Program not found")
+    if not p["authorized"] or operations.policy_due(p,operations.get_settings(conn)["policy_review_days"]):
+        raise HTTPException(403,"Current program authorization and policy review required")
+    return p
+
+@app.post("/api/application-models",status_code=201)
+def create_application_model(payload:ApplicationModelIn):
+    with connect() as c:
+        _current_model_program(c,payload.program_id)
+        try: record=application_model.save_model(c,payload.program_id,payload.model)
+        except application_model.ModelError as exc: raise HTTPException(422,str(exc)) from exc
+        event(c,"application-model",f"Created offline application model #{record['id']} in program #{payload.program_id}")
+        return record
+
+@app.get("/api/application-models")
+def list_application_models(program_id:int):
+    with connect() as c:
+        _current_model_program(c,program_id)
+        return {"models":application_model.list_models(c,program_id)}
+
+@app.get("/api/application-models/{model_id}")
+def get_application_model(model_id:int,program_id:int):
+    with connect() as c:
+        _current_model_program(c,program_id)
+        try:return {"model":application_model.get_model(c,program_id,model_id)}
+        except LookupError as exc:raise HTTPException(404,str(exc)) from exc
+        except application_model.ModelError as exc:raise HTTPException(409,str(exc)) from exc
+
+@app.post("/api/application-models/{model_id}/evaluate")
+def evaluate_application_model(model_id:int,program_id:int,payload:ApplicationObservationsIn):
+    with connect() as c:
+        _current_model_program(c,program_id)
+        try:
+            model=application_model.get_model(c,program_id,model_id)
+            result=application_model.evaluate(model,payload.observations)
+        except LookupError as exc:raise HTTPException(404,str(exc)) from exc
+        except application_model.ModelError as exc:raise HTTPException(422,str(exc)) from exc
+        event(c,"application-model",f"Evaluated {result['total']} offline model observations for case #{model_id}")
+        return result

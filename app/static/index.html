@@ -20,6 +20,7 @@
       <button class="navitem" data-view="appmap"><span>⌁</span> Application map</button>
       <button class="navitem" data-view="authz"><span>⚖</span> Authorization rules</button>
       <button class="navitem" data-view="behavior"><span>⇄</span> Session &amp; workflow</button>
+      <button class="navitem" data-view="models"><span>▦</span> Application intelligence</button>
       <button class="navitem" data-view="research"><span>◇</span> Research cases</button>
       <button class="navitem" data-view="agents"><span>✳</span> AI agents</button>
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
@@ -128,6 +129,23 @@
         <div class="panel table-panel" style="margin-bottom:20px"><div class="panel-head"><div><div class="panel-eyebrow">EXPECTED TRANSITIONS</div><h3>Business rules</h3></div><button class="btn btn-outline btn-sm" id="behavior-evaluate">Evaluate stored evidence</button></div><div id="behavior-policies"><div class="empty">No rules yet.</div></div></div>
         <div class="panel table-panel" style="padding:20px"><div class="panel-head"><div><div class="panel-eyebrow">REVIEW QUEUE</div><h3>Possible behavioral contradictions</h3></div></div><div id="behavior-cases"><div class="empty">No evaluation yet.</div></div></div>
       </section>
+      <section id="view-models" class="view">
+        <div class="page-head"><div><div class="eyebrow">V6.2 / APPLICATION INTELLIGENCE</div><h1>Application <span class="accent">model.</span></h1><p>Model role permissions, ownership, sharing and approved state changes.</p></div></div>
+        <div class="notice"><strong>Offline only:</strong> use synthetic actor/resource labels and documented rules, never tokens, cookies, customer IDs or raw HTTP bodies. Unknown policy remains inconclusive.</div>
+        <div class="panel" style="padding:20px;margin-top:18px">
+          <div class="form-grid">
+            <div class="field"><label for="am-program">Authorized program</label><select class="input" id="am-program"></select></div>
+            <div class="field"><label for="am-model">Saved application model</label><select class="input" id="am-model"></select></div>
+          </div>
+          <div class="field"><label for="am-model-json">Verified application model JSON</label><textarea id="am-model-json" class="input" rows="9" spellcheck="false" style="width:100%;font-family:monospace" placeholder="Load the synthetic example"></textarea></div>
+          <div class="page-actions" style="margin-top:12px"><button class="btn btn-outline" id="am-demo">Load synthetic example</button><button class="btn btn-primary" id="am-save">Save policy model</button></div>
+          <div class="field" style="margin-top:18px"><label for="am-events-json">Sanitized observation JSON — processed in memory</label><textarea id="am-events-json" class="input" rows="8" spellcheck="false" style="width:100%;font-family:monospace"></textarea></div>
+          <button class="btn btn-primary" id="am-evaluate">Evaluate offline observations</button>
+          <p id="am-feedback" class="tiny muted" aria-live="polite"></p>
+          <pre id="am-results" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto">No evaluation yet.</pre>
+        </div>
+      </section>
+
       <section id="view-research" class="view">
         <div class="page-head"><div><div class="eyebrow">V4.2 / COLLABORATIVE RESEARCH</div><h1>Research <span class="accent">cases.</span></h1><p>Link existing review leads, document hypotheses and independently verify conclusions.</p></div><button class="btn btn-outline" id="research-refresh">↻ Refresh</button></div>
         <div class="notice"><strong>Offline workspace.</strong> Links reference existing candidate records only. Automatic notes are rule-based, not LLM conclusions. No raw tokens, URLs, personal identifiers or request bodies are accepted. This is not an autonomous exploit or report-submission system.</div>
@@ -271,5 +289,6 @@
 <script src="/static/behavior.js"></script>
 <script src="/static/research.js"></script>
 <script src="/static/release_tools.js"></script>
+<script src="/static/application_model.js"></script>
 </body>
 </html>
