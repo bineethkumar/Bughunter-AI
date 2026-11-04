@@ -388,3 +388,19 @@ No HAR contents, cookies, session identifiers, URLs or personally identifying va
 ## v5.2: optional encrypted evidence vault
 
 The v5.2 endpoints under `/api/vault/records` store curated case notes with authenticated AES-256-GCM using a unique salt and nonce per record, with a passphrase derived via scrypt. They require **secure administrator login** and the process-secret `BUGHUNT_VAULT_PASSPHRASE`. Existing observations, findings, and the underlying SQLite database remain unencrypted. Back up your vault passphrase separately. See `UPGRADE_FROM_V5_1.md`.
+
+## v5.3 — Grounded research intelligence
+
+`GET /api/intelligence/cases/{case_id}?program_id=N` returns a program-scoped candidate review, evidence references, stale-link detection, counterevidence counts, and validation questions. Optional `include_local_llm=true` asks the existing local Ollama reviewer to comment on sanitized metadata, never credentials, raw HTTP bodies, or URLs. This is NOT an exploit-finding engine; rankings do not confirm vulnerabilities.
+
+## v5.4 — Offline security tool exports
+
+`POST /api/tool-exports/import` accepts Burp Suite XML `items/item` export metadata or a **normalized** ZAP JSON `messages[]` array with `url`, `method`, `status`, and `contentType`. The endpoint requires an authorized program and current policy review. It reads no request bodies, cookies, or response bodies, discards original exports immediately, and stores only the existing coarse `app_map` route model. Max export: 1 MB / 1200 records. This is an API workflow; there is not yet a native Burp or ZAP controller. Semgrep, SARIF, and HAR importers remain available.
+
+## v5.5 — Per-program offline schedules
+
+After registering an authorized program and reviewing its policy, create a schedule with `POST /api/schedules` (program_id, interval_minutes >=15, confirmed=true). Start the **separate** worker `python -m app.schedule_worker --poll-seconds 60`. It processes a maximum of 50 already-imported queued artifacts per program per interval and uses the existing scope/policy guard. `GET /api/schedules` lists schedules; POST `/api/schedules/{id}/pause?program_id=N` disables them. `GET /api/schedules/history?program_id=N` shows results. No live scans, targets, or external reports are scheduled. Stop the process to stop automation.
+
+## v6.0 — Local operations readiness
+
+Run `python -m app.readiness --strict` from the virtual environment to check secure login, credentials, SQLite integrity and file permissions; use `GET /api/ops/readiness` after logging in to secure mode. Readiness explicitly reports that **public deployment is unsupported**. This version consolidates an offline workflow: evidence vault (v5.2), grounded reasoning (v5.3), offline exports (v5.4) and per-program scheduling (v5.5). No claim is made that autonomous bug discovery or Internet-ready hosting is implemented. See `RELEASE_CHECKLIST_V6.md`.

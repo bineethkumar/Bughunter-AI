@@ -59,3 +59,23 @@
 - Add opt-in encrypted, program-isolated case notes, guarded by secure login and a separate passphrase.
 - Fail closed on missing keys, reject credential-looking text, and support offline key rotation.
 - Add synthetic encryption and isolation regression tests and migration guidance.
+
+## v5.3 — Grounded research intelligence
+- Rank offline research candidates using linked source types, stale reference checks and human counterevidence.
+- Offer optional local-only Ollama commentary on abstract evidence summaries.
+- Never automatically claim a vulnerability is confirmed; add synthetic evaluation tests.
+
+## v5.4 — Safe offline tool integrations
+- Import bounded Burp XML and explicitly normalized ZAP JSON response metadata into the existing scoped Application Map.
+- Reject XML DTD/entity declarations and out-of-scope records; never preserve raw request/response bodies.
+- Add synthetic parser regression tests; no live scanner orchestration.
+
+## v5.5 — Offline workflow orchestration
+- Add per-program, explicit opt-in local evidence-processing schedules and separate worker.
+- Enforce program status/policy reviews, minimum intervals, bounded processing and notification integration.
+- Never schedule live tests; keep worker in a separate process and add regression tests.
+
+## v6.0 — Local operations and release readiness
+- Add an opt-in strict workstation readiness validator, authenticated readiness API, and recovery guidance.
+- Add synthetic security checks and safe launch/deployment checklist.
+- Public-cloud hosting, multi-user security and autonomous live vulnerability discovery remain unsupported.
