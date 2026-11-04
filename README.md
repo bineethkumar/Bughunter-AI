@@ -400,3 +400,7 @@ The v5.2 endpoints under `/api/vault/records` store curated case notes with auth
 ## v5.5 — Per-program offline schedules
 
 After registering an authorized program and reviewing its policy, create a schedule with `POST /api/schedules` (program_id, interval_minutes >=15, confirmed=true). Start the **separate** worker `python -m app.schedule_worker --poll-seconds 60`. It processes a maximum of 50 already-imported queued artifacts per program per interval and uses the existing scope/policy guard. `GET /api/schedules` lists schedules; POST `/api/schedules/{id}/pause?program_id=N` disables them. `GET /api/schedules/history?program_id=N` shows results. No live scans, targets, or external reports are scheduled. Stop the process to stop automation.
+
+## v6.0 — Local operations readiness
+
+Run `python -m app.readiness --strict` from the virtual environment to check secure login, credentials, SQLite integrity and file permissions; use `GET /api/ops/readiness` after logging in to secure mode. Readiness explicitly reports that **public deployment is unsupported**. This version consolidates an offline workflow: evidence vault (v5.2), grounded reasoning (v5.3), offline exports (v5.4) and per-program scheduling (v5.5). No claim is made that autonomous bug discovery or Internet-ready hosting is implemented. See `RELEASE_CHECKLIST_V6.md`.

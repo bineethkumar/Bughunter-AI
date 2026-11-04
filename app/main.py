@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules
+from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1345,3 +1345,11 @@ def schedule_history(program_id:int):
         return {"runs":[dict(r) for r in c.execute(
           "SELECT r.* FROM offline_schedule_runs r JOIN offline_schedules s ON r.schedule_id=s.id "
           "WHERE s.program_id=? ORDER BY r.id DESC LIMIT 100",(program_id,))]}
+
+
+# v6.0: local-only deployment readiness report, protected by secure login mode.
+@app.get('/api/ops/readiness')
+def ops_readiness():
+    if not security.auth_required():
+        raise HTTPException(403,"Secure administrator login must be enabled")
+    return readiness.inspect(DB)
