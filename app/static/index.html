@@ -143,6 +143,16 @@
           <button class="btn btn-primary" id="am-evaluate">Evaluate offline observations</button>
           <p id="am-feedback" class="tiny muted" aria-live="polite"></p>
           <pre id="am-results" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto">No evaluation yet.</pre>
+          <div class="panel" style="padding:16px;margin-top:18px">
+            <div class="panel-eyebrow">V6.3 / EVIDENCE REASONING</div>
+            <h3>Evidence-grounded research dossier</h3>
+            <p class="tiny muted">Cites specific abstract observations and declared policy. Never confirms a bug or sends target requests.</p>
+            <div class="field"><label for="am-counter-json">Optional analyst counterevidence codes (JSON array)</label>
+              <textarea id="am-counter-json" class="input" rows="3" style="width:100%;font-family:monospace" spellcheck="false">[]</textarea></div>
+            <label class="tiny muted"><input type="checkbox" id="am-reason-llm"> Add optional local Ollama commentary (unverified)</label>
+            <div class="page-actions" style="margin-top:12px"><button class="btn btn-primary" id="am-reason">Build research dossier</button></div>
+            <pre id="am-reason-results" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto">No dossier yet.</pre>
+          </div>
         </div>
       </section>
 
