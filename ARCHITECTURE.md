@@ -108,3 +108,11 @@ The new UI in `app/static/authz.js` lets a researcher choose an observed host/ro
 `POST /api/authz/evaluate?program_id=` compares the explicit expectation to sanitized observations. An expected denial paired with a JSON `200`, `201`, or `202` produces a **Needs Review** case; it does not prove protected data was returned, since applications may return JSON error messages with HTTP 200. `401` and `403` are treated as consistent with deny; `302`, `404`, `204`, and HTML `200` remain inconclusive. Cases may be independently validated or dismissed by the researcher with notes. This module does not create or submit bounty reports or change the main findings workflow.
 
 Privacy: no identifiers, raw URLs, cookies, body content or credentials are stored by these features. Do not enter real personal identities as role labels. Database constraints prevent cross-program case updates. After program scope changes, previously configured rules for newly excluded hosts are skipped by evaluation.
+
+## v4.1 behavior analysis layer
+
+`app/behavior.py` adds four new tables (`behavior_batches`, `behavior_events`, `behavior_policies`, `behavior_cases`) through idempotent SQLite DDL. Each imported ordered scenario is partitioned by program, batch, and abstract session label. Explicit workflow rules match typed role/action/from/to state tuples. Session candidates are raised only when manually attested server-response outcomes follow a recorded successful termination event, or indicate a foreign resource after recorded authentication. UI-only responses remain inconclusive.
+
+No HTTP traffic or sandbox execution is triggered by v4.1 endpoints. The review state is separate from findings and has no automatic report-submission path. Safety boundaries: per-program scope authorization and policy freshness for writes; strict input field allowlists and label syntax; no raw identities, credentials, URLs or responses; cross-program filtering; short scenario limits; and human evidence requirements to mark a case validated. A previous case is removed if its underlying workflow rule changes, avoiding stale interpretations.
+
+The rules are hypotheses over operator-supplied data; their performance is not measured against real vulnerability benchmarks.

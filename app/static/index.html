@@ -19,6 +19,7 @@
       <button class="navitem" data-view="evidence"><span>▣</span> Evidence inbox</button>
       <button class="navitem" data-view="appmap"><span>⌁</span> Application map</button>
       <button class="navitem" data-view="authz"><span>⚖</span> Authorization rules</button>
+      <button class="navitem" data-view="behavior"><span>⇄</span> Session &amp; workflow</button>
       <button class="navitem" data-view="agents"><span>✳</span> AI agents</button>
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
       <button class="navitem" data-view="correlations"><span>⬡</span> Signal groups</button>
@@ -91,6 +92,39 @@
         <p id="authz-feedback" class="tiny muted" aria-live="polite"></p>
         <div class="panel table-panel" style="margin-top:20px"><div class="panel-head"><div><div class="panel-eyebrow">POLICY MODEL</div><h3>Explicit expectations</h3></div><button type="button" class="btn btn-outline btn-sm" id="authz-evaluate">Evaluate offline evidence</button></div><div id="authz-policies"></div></div>
         <div class="panel table-panel" style="margin-top:20px;padding:20px"><div class="panel-head"><div><div class="panel-eyebrow">HUMAN VALIDATION REQUIRED</div><h3>Possible contradictions</h3></div></div><div id="authz-results"><div class="empty">No evaluation yet.</div></div></div>
+      </section>
+
+      <section id="view-behavior" class="view">
+        <div class="page-head"><div><div class="eyebrow">V4.1 / BEHAVIOR INTELLIGENCE</div><h1>Session &amp; <span class="accent">workflow.</span></h1><p>Compare abstract, role-labeled observations with expected session and business-process rules.</p></div><button class="btn btn-outline" id="behavior-refresh">↻ Refresh</button></div>
+        <div class="notice"><strong>Offline analysis only.</strong> No cookies, credentials, URLs, bodies, real identities or session tokens are accepted. Manual labels such as <code>Session A</code> are not actual session identifiers. Results require independent validation.</div>
+        <div class="panel ops-settings" style="margin-bottom:20px">
+          <div class="field"><label for="behavior-program">Authorized program</label><select class="input" id="behavior-program"></select></div>
+          <div id="behavior-summary" class="tiny muted">Select a program to begin.</div>
+        </div>
+        <div class="ops-grid">
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">SCENARIO EVIDENCE</div><h3>Import abstract events</h3></div></div>
+            <form id="behavior-import-form">
+              <div class="field"><label for="behavior-scenario">Scenario label</label><input class="input" id="behavior-scenario" maxlength="32" value="Demo session" required /></div>
+              <div class="field"><label for="behavior-file">Synthetic example JSON or sanitized event file</label><input class="input" id="behavior-file" type="file" accept=".json,application/json" required /></div>
+              <p class="tiny muted">Only files with the documented abstract event schema are accepted; raw HAR files are not supported here.</p>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Import event sequence</button></div>
+            </form>
+          </div>
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">EXPECTED WORKFLOW</div><h3>Define a business rule</h3></div></div>
+            <form id="behavior-rule-form">
+              <div class="form-grid"><div class="field"><label>Workflow</label><input class="input" name="workflow_name" value="purchase" required /></div><div class="field"><label>Role</label><input class="input" name="role_label" value="Member" required /></div></div>
+              <div class="form-grid"><div class="field"><label>Action</label><select class="input" name="action"><option>approve</option><option>request</option><option>submit</option><option>fulfill</option><option>cancel</option><option>refund</option><option>update</option><option>complete</option></select></div><div class="field"><label>Expected decision</label><select class="input" name="expected"><option value="deny">Deny</option><option value="allow">Allow</option></select></div></div>
+              <div class="form-grid"><div class="field"><label>From state</label><input class="input" name="from_state" value="requested" required /></div><div class="field"><label>To state</label><input class="input" name="to_state" value="approved" required /></div></div>
+              <div class="field"><label>Policy evidence source</label><select class="input" name="source"><option value="operator_defined">Operator hypothesis</option><option value="program_policy">Program policy</option><option value="test_plan">Approved test plan</option></select></div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Save expected transition</button></div>
+            </form>
+          </div>
+        </div>
+        <p id="behavior-feedback" class="tiny muted" style="margin:15px 0" aria-live="polite"></p>
+        <div class="panel table-panel" style="margin-bottom:20px"><div class="panel-head"><div><div class="panel-eyebrow">EXPECTED TRANSITIONS</div><h3>Business rules</h3></div><button class="btn btn-outline btn-sm" id="behavior-evaluate">Evaluate stored evidence</button></div><div id="behavior-policies"><div class="empty">No rules yet.</div></div></div>
+        <div class="panel table-panel" style="padding:20px"><div class="panel-head"><div><div class="panel-eyebrow">REVIEW QUEUE</div><h3>Possible behavioral contradictions</h3></div></div><div id="behavior-cases"><div class="empty">No evaluation yet.</div></div></div>
       </section>
       <section id="view-agents" class="view"><div class="page-head"><div><div class="eyebrow">AUTOMATION / AGENTS</div><h1>Agent <span class="accent">workforce.</span></h1><p>Purpose-built security review agents, coordinated by a scope-first workflow.</p></div><button class="btn btn-primary" id="agents-run">▶ Run agents</button></div><div class="agent-grid" id="agent-grid"></div><div class="panel methodology"><div class="panel-eyebrow">HOW THESE AGENTS WORK</div><h3>A safe decision pipeline</h3><div class="pipeline"><div><b>01</b><strong>Scope guard</strong><small>Check permissions</small></div><span>→</span><div><b>02</b><strong>Analyze evidence</strong><small>Find passive signals</small></div><span>→</span><div><b>03</b><strong>Triage & dedupe</strong><small>Remove noise</small></div><span>→</span><div><b>04</b><strong>Human review</strong><small>Confirm or dismiss</small></div><span>→</span><div><b>05</b><strong>Draft report</strong><small>No auto-submission</small></div></div></div></section>
       <section id="view-reports" class="view"><div class="page-head"><div><div class="eyebrow">DISCLOSURE / REPORTS</div><h1>Report <span class="accent">center.</span></h1><p>Generate evidence-bound Markdown reports. You decide what is ready to submit.</p></div></div><div class="notice"><strong>Human review required:</strong> reports from unverified findings are clearly labeled DRAFT. Confirmation requires validation notes. This platform does not submit reports automatically.</div><div style="margin:0 0 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="reports-platform" class="btn btn-outline">↻ View my platform submissions (read only)</button><span class="tiny muted">Reports are never submitted by this application.</span></div><div class="panel table-panel" id="reports-list"></div></section>
@@ -166,5 +200,6 @@
 <script src="/static/live.js"></script>
 <script src="/static/appmap.js"></script>
 <script src="/static/authz.js"></script>
+<script src="/static/behavior.js"></script>
 </body>
 </html>

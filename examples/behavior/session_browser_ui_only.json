@@ -1,0 +1,7 @@
+{
+  "events": [
+    {"kind":"session","session_label":"Browser A","actor_label":"Account A","action":"login","outcome":"allowed","evidence_source":"server_response","resource_relation":"self","workflow_name":"","from_state":"","to_state":""},
+    {"kind":"session","session_label":"Browser A","actor_label":"Account A","action":"logout","outcome":"allowed","evidence_source":"server_response","resource_relation":"unspecified","workflow_name":"","from_state":"","to_state":""},
+    {"kind":"session","session_label":"Browser A","actor_label":"Account A","action":"protected_read","outcome":"allowed","evidence_source":"browser_ui","resource_relation":"self","workflow_name":"","from_state":"","to_state":""}
+  ]
+}
