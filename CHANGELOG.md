@@ -1,3 +1,12 @@
+## v6.3 — Evidence-grounded reasoning
+
+- Added offline evidence-cited research dossiers for v6.2 policy models and observations.
+- Requires a matching permitted, server-verified control to raise review priority; otherwise preliminary/abstain.
+- Downgrades candidates when conflicting denials or structured human counterevidence exist.
+- Explicit benign explanations, missing verification steps, and confirmation=false on every dossier.
+- Added scoped API and dashboard workspace integration, synthetic patched benchmark and tests.
+- No authentication replay, new database tables, external scanning or automatic disclosure.
+
 # Changelog
 
 ## v5.1 — Local Deployment Hardening and Encrypted Backups

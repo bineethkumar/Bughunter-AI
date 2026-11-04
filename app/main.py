@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
 from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
-from . import application_model
+from . import application_model, reasoning
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1409,3 +1409,27 @@ def evaluate_application_model(model_id:int,program_id:int,payload:ApplicationOb
         except application_model.ModelError as exc:raise HTTPException(422,str(exc)) from exc
         event(c,"application-model",f"Evaluated {result['total']} offline model observations for case #{model_id}")
         return result
+
+
+# v6.3: evidence-cited, offline research dossiers. No observations are persisted.
+class ReasoningDossierIn(BaseModel):
+    model_config = {"extra":"forbid"}
+    observations: list[dict] = Field(max_length=250)
+    counterevidence: list[dict] = Field(default_factory=list,max_length=50)
+
+@app.post("/api/application-models/{model_id}/reason")
+def reason_application_model(model_id:int, program_id:int, payload:ReasoningDossierIn,
+                             include_local_llm:bool=False):
+    with connect() as c:
+        _current_model_program(c,program_id)
+        try:
+            model=application_model.get_model(c,program_id,model_id)
+            result=reasoning.assess(model,payload.observations,payload.counterevidence)
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+        except (application_model.ModelError, reasoning.ReasoningError) as exc:
+            raise HTTPException(422,str(exc)) from exc
+        event(c,"reasoning",f"Offline dossier reviewed {result['total']} abstract observations in model #{model_id}")
+    if include_local_llm:
+        result["local_commentary"]=reasoning.local_commentary(result)
+    return result

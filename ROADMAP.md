@@ -1,3 +1,7 @@
+## v6.3 — Evidence-grounded research reasoning (implemented)
+
+Deterministic offline hypothesis dossiers link to exact abstract policy and observation references, compare permitted controls, and flag counterevidence and missing proof. Optional local AI notes remain unverified commentary; synthetic test outcomes are not real-world validation.
+
 # Version-by-version delivery roadmap
 
 - **v3.0 — Delivered:** Local dashboard, authorized bounded public HTTPS checks, alerts, report review and synthetic tests.

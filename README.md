@@ -1,3 +1,9 @@
+# BugHunt AI v6.3 — Evidence-grounded offline research dossiers
+
+The Application model workspace now generates traceable offline review dossiers using documented policy rules, permitted control observations, analyst counterevidence, and safe abstentions. Open the workspace, load the synthetic example and select **Build research dossier**. Run the synthetic test harness with `python -m benchmark.reasoning_runner` and `python -m benchmark.reasoning_runner --patched`. Review `UPGRADE_FROM_V6_2.md` for the full trust model. This is not a live IDOR scanner, proof of impact, or automatic bounty submission. Local Ollama commentary remains optional and cannot override structured conclusions.
+
+---
+
 # BugHunt AI v6.2 — Application Intelligence
 
 New: explicit role, resource ownership, sharing and workflow models with manually attested policy provenance. The offline analyzer identifies review candidates only when verified rules conflict with matching synthetic record evidence or documented server-side workflow changes. Unknown or ambiguous observations are inconclusive.
