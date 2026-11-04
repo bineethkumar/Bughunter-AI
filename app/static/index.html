@@ -27,6 +27,7 @@
       <button class="navitem" data-view="operations"><span>⚙</span> Automation hub</button>
       <button class="navitem" data-view="live"><span>◎</span> Live assessments</button>
       <button class="navitem" data-view="notifications"><span>◉</span> Alerts <b id="nav-alert-count" class="nav-count">0</b></button>
+      <button class="navitem" data-view="release-tools"><span>⌘</span> Release tools</button>
     </nav>
     <div class="sidebar-label" style="margin-top:30px">SYSTEM STATUS</div>
     <div class="sidebar-status"><span class="live-dot"></span><div><strong>Local analysis</strong><small>Live checks require manual approval</small></div></div>
@@ -199,7 +200,64 @@
         <div class="page-head"><div><div class="eyebrow">WORKSPACE / NOTIFICATIONS</div><h1>Review <span class="accent">alerts.</span></h1><p>New leads, policy-review reminders, and changes in your local workflow.</p></div><button class="btn btn-outline" id="mark-all-read">✓ Mark all read</button></div>
         <div class="panel" id="notifications-list"></div>
       </section>
-    </main>
+    
+      <section id="view-release-tools" class="view">
+        <div class="page-head"><div><div class="eyebrow">V6.0 / SECURE RESEARCH OPERATIONS</div><h1>Release <span class="accent">tools.</span></h1><p>Curated encrypted notes, case intelligence, offline tool exports, schedules and local readiness.</p></div></div>
+        <div class="notice"><strong>Local workstation only.</strong> These features never discover or confirm vulnerabilities automatically. Never import credentials or raw customer data. Live assessments still require separate manual approval.</div>
+        <div class="ops-grid">
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">V5.2 / ENCRYPTED VAULT</div><h3>Private evidence notes</h3></div></div>
+            <form id="rt-vault-form">
+              <div class="field"><label for="rt-vault-program">Program</label><select id="rt-vault-program" class="input" required></select></div>
+              <div class="field"><label for="rt-vault-label">Abstract label</label><input id="rt-vault-label" class="input" maxlength="80" required placeholder="Review notes 1"></div>
+              <div class="field"><label for="rt-vault-note">Curated note — no secrets or cookies</label><textarea id="rt-vault-note" class="input" rows="4" maxlength="8192" required></textarea></div>
+              <div class="form-actions"><button class="btn btn-primary">Encrypt note</button></div>
+            </form>
+            <div class="field"><label>Encrypted records</label><select id="rt-vault-records" class="input"></select></div>
+            <button class="btn btn-outline btn-sm" id="rt-vault-open">Read selected note</button>
+            <pre id="rt-vault-output" class="terminal-command" style="white-space:pre-wrap;overflow-wrap:anywhere">Only encrypted vault records are available here.</pre>
+          </div>
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">V5.3 / RESEARCH REASONING</div><h3>Case intelligence</h3></div></div>
+            <form id="rt-reason-form">
+              <div class="field"><label for="rt-reason-program">Program</label><select id="rt-reason-program" class="input" required></select></div>
+              <div class="field"><label for="rt-reason-case">Existing research case ID</label><input id="rt-reason-case" class="input" type="number" min="1" required></div>
+              <label class="drawer-check"><input id="rt-reason-llm" type="checkbox"> Request optional local Ollama commentary</label>
+              <div class="form-actions"><button class="btn btn-primary">Evaluate evidence</button></div>
+            </form>
+            <pre id="rt-reason-output" class="terminal-command" style="white-space:pre-wrap;overflow-wrap:anywhere">Analysis is not automatic confirmation of an exploit.</pre>
+          </div>
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">V5.4 / OFFLINE IMPORTS</div><h3>Tool export metadata</h3></div></div>
+            <form id="rt-import-form">
+              <div class="field"><label for="rt-import-program">Program</label><select id="rt-import-program" class="input" required></select></div>
+              <div class="field"><label for="rt-import-role">Manually verified role label</label><input id="rt-import-role" class="input" maxlength="32" value="Guest" required></div>
+              <div class="field"><label for="rt-import-kind">Export format</label><select id="rt-import-kind" class="input"><option value="burp_xml">Burp XML items</option><option value="zap_json">Normalized ZAP messages JSON</option></select></div>
+              <div class="field"><label for="rt-import-file">Previously collected export — max 1 MB</label><input id="rt-import-file" class="input" type="file" accept=".xml,.json" required></div>
+              <p class="tiny muted">Inspect and sanitize exports before importing. Only allowlisted coarse route metadata is retained.</p>
+              <div class="form-actions"><button class="btn btn-primary">Import metadata</button></div>
+            </form>
+            <div id="rt-import-output" class="tiny muted"></div>
+          </div>
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">V5.5 / LOCAL SCHEDULING</div><h3>Offline analysis schedules</h3></div></div>
+            <form id="rt-schedule-form">
+              <div class="field"><label for="rt-schedule-program">Approved program</label><select id="rt-schedule-program" class="input" required></select></div>
+              <div class="field"><label for="rt-schedule-minutes">Interval in minutes (15–10080)</label><input id="rt-schedule-minutes" class="input" type="number" min="15" max="10080" value="60" required></div>
+              <label class="drawer-check"><input id="rt-schedule-confirm" type="checkbox" required> I approve recurring review of already imported evidence.</label>
+              <div class="form-actions"><button class="btn btn-primary">Create schedule</button></div>
+            </form>
+            <div id="rt-schedule-list" class="research-records"></div>
+            <p class="tiny muted">Run <code>python -m app.schedule_worker --poll-seconds 60</code> separately. No live scans are scheduled.</p>
+          </div>
+        </div>
+        <div class="panel ops-settings" style="margin-top:16px">
+          <div class="panel-head"><div><div class="panel-eyebrow">V6.0 / SECURITY STATUS</div><h3>Local workstation readiness</h3></div><button class="btn btn-outline" id="rt-readiness-refresh">Run readiness check</button></div>
+          <pre id="rt-readiness-output" class="terminal-command" style="white-space:pre-wrap;overflow-wrap:anywhere">Readiness requires secure administrator login. It never approves public exposure.</pre>
+        </div>
+        <div class="tiny muted" id="rt-feedback" role="status" style="margin-top:12px"></div>
+      </section>
+</main>
   </div>
 </div>
 <div id="overlay" class="overlay hidden"><div id="modal" class="modal"></div></div>
@@ -212,5 +270,6 @@
 <script src="/static/authz.js"></script>
 <script src="/static/behavior.js"></script>
 <script src="/static/research.js"></script>
+<script src="/static/release_tools.js"></script>
 </body>
 </html>
