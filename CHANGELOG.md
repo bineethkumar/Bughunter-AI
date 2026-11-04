@@ -64,3 +64,8 @@
 - Rank offline research candidates using linked source types, stale reference checks and human counterevidence.
 - Offer optional local-only Ollama commentary on abstract evidence summaries.
 - Never automatically claim a vulnerability is confirmed; add synthetic evaluation tests.
+
+## v5.4 — Safe offline tool integrations
+- Import bounded Burp XML and explicitly normalized ZAP JSON response metadata into the existing scoped Application Map.
+- Reject XML DTD/entity declarations and out-of-scope records; never preserve raw request/response bodies.
+- Add synthetic parser regression tests; no live scanner orchestration.
