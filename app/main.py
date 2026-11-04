@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports
+from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -134,6 +134,7 @@ def init_db():
         research.migrate(conn)
         security.migrate(conn)
         vault.migrate(conn)
+        schedules.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -1310,3 +1311,37 @@ def import_tool_export(data: ToolExportIn):
         event(c,'tool-import',f'Imported {result["accepted"]} approved route observations from offline export')
     return {**result, 'export_type':data.export_type,
         'disclaimer':'Tool observations are metadata, not validated security vulnerabilities.'}
+
+
+# v5.5: explicit, per-program offline schedules only (never schedules live runs).
+class ScheduleIn(BaseModel):
+    model_config = {'extra':'forbid'}
+    program_id: int = Field(ge=1)
+    interval_minutes: int = Field(ge=15,le=10080)
+    confirmed: bool = False
+
+@app.post('/api/schedules', status_code=201)
+def schedule_create(data:ScheduleIn):
+    with connect() as c:
+        try:
+            return schedules.create(c,data.program_id,data.interval_minutes,data.confirmed)
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+
+@app.get('/api/schedules')
+def schedule_list(program_id:int):
+    with connect() as c: return {"schedules":schedules.list_schedules(c,program_id)}
+
+@app.post('/api/schedules/{schedule_id}/pause')
+def schedule_pause(schedule_id:int, program_id:int):
+    with connect() as c:
+        if not schedules.pause(c,schedule_id,program_id):
+            raise HTTPException(404,"Schedule not found in this program")
+    return {"paused":True}
+
+@app.get('/api/schedules/history')
+def schedule_history(program_id:int):
+    with connect() as c:
+        return {"runs":[dict(r) for r in c.execute(
+          "SELECT r.* FROM offline_schedule_runs r JOIN offline_schedules s ON r.schedule_id=s.id "
+          "WHERE s.program_id=? ORDER BY r.id DESC LIMIT 100",(program_id,))]}
