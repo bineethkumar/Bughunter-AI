@@ -54,3 +54,8 @@
 - Agents contribute conservative, rule-based notes for linked authorization, behavior and passive finding records; multiple evidence classes are flagged for human review, **not** interpreted as an exploit chain.
 - Added deduplication, per-program source isolation, stale-reference handling, input-redaction checks and 11 regression tests.
 - Preserved all v4.1 agents and bounded live assessment functionality; this version does not perform new live tests or bounty submissions.
+
+## v5.2 — Encrypted evidence vault
+- Add opt-in encrypted, program-isolated case notes, guarded by secure login and a separate passphrase.
+- Fail closed on missing keys, reject credential-looking text, and support offline key rotation.
+- Add synthetic encryption and isolation regression tests and migration guidance.
