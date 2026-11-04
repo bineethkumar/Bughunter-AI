@@ -69,3 +69,8 @@
 - Import bounded Burp XML and explicitly normalized ZAP JSON response metadata into the existing scoped Application Map.
 - Reject XML DTD/entity declarations and out-of-scope records; never preserve raw request/response bodies.
 - Add synthetic parser regression tests; no live scanner orchestration.
+
+## v5.5 — Offline workflow orchestration
+- Add per-program, explicit opt-in local evidence-processing schedules and separate worker.
+- Enforce program status/policy reviews, minimum intervals, bounded processing and notification integration.
+- Never schedule live tests; keep worker in a separate process and add regression tests.
