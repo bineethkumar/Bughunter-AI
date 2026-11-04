@@ -20,7 +20,7 @@ def fixture():
     INSERT INTO findings VALUES(1,2);
     """)
     research.migrate(c)
-    cid=research.create_case(c,program_id=1,title="Synthetic authorization review",
+    cid=research.create_case(c,program_id=1,title="Synthetic access boundary review",
         category="authorization",resource_tag="demo_record",timestamp=NOW)["case_id"]
     return c,cid
 
