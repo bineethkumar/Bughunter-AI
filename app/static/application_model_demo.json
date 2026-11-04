@@ -1,0 +1,105 @@
+{
+  "model": {
+    "name": "Synthetic Workspace Example",
+    "actors": [
+      {
+        "tag": "alice",
+        "role": "member"
+      },
+      {
+        "tag": "bob",
+        "role": "member"
+      },
+      {
+        "tag": "admin",
+        "role": "admin"
+      }
+    ],
+    "resources": [
+      {
+        "tag": "alice_report",
+        "owner": "alice",
+        "policy": "owner_or_roles",
+        "allowed_roles": [
+          "admin"
+        ],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      },
+      {
+        "tag": "public_status",
+        "owner": "admin",
+        "policy": "public",
+        "allowed_roles": [],
+        "shared_with": [],
+        "policy_source": "verified_fixture"
+      }
+    ],
+    "workflows": [
+      {
+        "tag": "invoice",
+        "states": [
+          "draft",
+          "approved",
+          "paid"
+        ],
+        "rules": [
+          {
+            "from": "draft",
+            "to": "approved",
+            "action": "approve",
+            "role": "manager",
+            "decision": "allow",
+            "policy_source": "verified_fixture"
+          },
+          {
+            "from": "draft",
+            "to": "approved",
+            "action": "approve",
+            "role": "member",
+            "decision": "deny",
+            "policy_source": "verified_fixture"
+          },
+          {
+            "from": "approved",
+            "to": "paid",
+            "action": "pay",
+            "role": "admin",
+            "decision": "allow",
+            "policy_source": "documented_policy"
+          },
+          {
+            "from": "approved",
+            "to": "paid",
+            "action": "pay",
+            "role": "member",
+            "decision": "deny",
+            "policy_source": "verified_fixture"
+          }
+        ]
+      }
+    ]
+  },
+  "observations": [
+    {
+      "id": "a_owner",
+      "type": "resource",
+      "actor": "alice",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "b_private_leak",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reference_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

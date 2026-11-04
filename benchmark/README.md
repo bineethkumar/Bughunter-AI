@@ -24,3 +24,7 @@ The included synthetic fixture has 13 cases, two deliberately seeded record expo
 ## Next validation work
 
 Add independent fixture sets from multiple controlled application designs, negative cases involving sharing/caching and access revocation, trace normalization, and adjudication by someone other than the rule author. Do not use this evaluation harness to perform live cross-account replay or send cookies to remote targets.
+
+
+## v6.2 — Application model benchmark
+Run python -m benchmark.application_runner to classify 17 independently labeled synthetic observations including two seeded policy contradictions. Truth labels are used after classification only. Synthetic success does not measure real-world bounty performance.

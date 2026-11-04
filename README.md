@@ -1,3 +1,11 @@
+# BugHunt AI v6.2 — Application Intelligence
+
+New: explicit role, resource ownership, sharing and workflow models with manually attested policy provenance. The offline analyzer identifies review candidates only when verified rules conflict with matching synthetic record evidence or documented server-side workflow changes. Unknown or ambiguous observations are inconclusive.
+
+Try the Application intelligence dashboard with the synthetic example, or run python -m benchmark.application_runner. Review UPGRADE_FROM_V6_1.md before upgrading. No live authenticated request replay or automatic bug reports are included.
+
+---
+
 # BugHunt AI v5.1 — Local Security and Backup Hardening
 
 **Use the secure localhost launcher** from v5.0 and run `python -m app.preflight` to check local security prerequisites. On **Python 3.11+**, create an authenticated encrypted SQLite snapshot with `python -m app.backup create`, verify it with `python -m app.backup verify <file.bhenc>`, or extract it to a **new** file with `python -m app.backup extract <file.bhenc> --output restored.sqlite3`. The tool prompts for a passphrase; do not supply passphrases through CLI arguments or commit backups. See `UPGRADE_FROM_V5_0.md` and `SECURITY_DEPLOYMENT.md` for Windows/Linux commands and recovery safeguards.
