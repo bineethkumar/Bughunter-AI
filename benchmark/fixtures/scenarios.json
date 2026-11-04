@@ -1,0 +1,40 @@
+{
+  "name": "BugHunt synthetic access-control lab v1",
+  "actors": {
+    "alice": "member",
+    "bob": "member",
+    "charlie": "member",
+    "manager": "manager",
+    "admin": "admin",
+    "visitor": "anonymous"
+  },
+  "resources": [
+    {"id": "doc-alice", "owner": "alice", "policy": "owner_or_admin", "policy_source": "verified_fixture"},
+    {"id": "doc-bob", "owner": "bob", "policy": "owner_or_admin", "policy_source": "verified_fixture"},
+    {"id": "shared-note", "owner": "alice", "policy": "owner_admin_or_shared", "shared_with": ["bob"], "policy_source": "verified_fixture"},
+    {"id": "audit-admin", "owner": "admin", "policy": "admin_only", "policy_source": "verified_fixture"},
+    {"id": "public-news", "owner": "admin", "policy": "public", "policy_source": "verified_fixture"},
+    {"id": "ui-placeholder", "owner": "alice", "policy": "owner_or_admin", "policy_source": "verified_fixture"},
+    {"id": "uncertain-rule", "owner": "alice", "policy": "unknown", "policy_source": "unverified"}
+  ],
+  "seeded_defects": [
+    {"actor": "bob", "resource": "doc-alice", "behavior": "expose_record"},
+    {"actor": "manager", "resource": "audit-admin", "behavior": "expose_record"},
+    {"actor": "charlie", "resource": "ui-placeholder", "behavior": "generic_200"}
+  ],
+  "cases": [
+    {"id": "owner_allowed", "actor": "alice", "resource": "doc-alice", "true_exposure": false},
+    {"id": "foreign_document_exposed", "actor": "bob", "resource": "doc-alice", "true_exposure": true},
+    {"id": "foreign_document_denied", "actor": "charlie", "resource": "doc-alice", "true_exposure": false},
+    {"id": "own_second_document", "actor": "bob", "resource": "doc-bob", "true_exposure": false},
+    {"id": "other_second_denied", "actor": "alice", "resource": "doc-bob", "true_exposure": false},
+    {"id": "legitimate_share", "actor": "bob", "resource": "shared-note", "true_exposure": false},
+    {"id": "unshared_note_denied", "actor": "charlie", "resource": "shared-note", "true_exposure": false},
+    {"id": "admin_resource_exposed", "actor": "manager", "resource": "audit-admin", "true_exposure": true},
+    {"id": "admin_resource_denied", "actor": "visitor", "resource": "audit-admin", "true_exposure": false},
+    {"id": "admin_resource_allowed", "actor": "admin", "resource": "audit-admin", "true_exposure": false},
+    {"id": "public_record_allowed", "actor": "visitor", "resource": "public-news", "true_exposure": false},
+    {"id": "generic_200_not_a_leak", "actor": "charlie", "resource": "ui-placeholder", "true_exposure": false},
+    {"id": "ambiguous_policy_abstains", "actor": "bob", "resource": "uncertain-rule", "true_exposure": false}
+  ]
+}
