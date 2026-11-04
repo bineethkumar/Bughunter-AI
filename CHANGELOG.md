@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.1 — Local Deployment Hardening and Encrypted Backups
+
+- Add passphrase-encrypted, authenticated SQLite backups using scrypt key derivation and AES-256-GCM. Backup snapshots use SQLite backup API and in-memory serialization (Python 3.11+), including committed WAL data; no plaintext snapshot file is saved.
+- Add CLI backup verification and fail-closed extraction to a **new** file, never the active database. Refuse overwrites and symlinks; cap backup size at 256 MiB.
+- Add a read-only local-security preflight: authentication, admin verifier, data-folder permissions and database integrity; this is not a cloud readiness certification.
+- Restrict SQLite file permissions on POSIX when the database initializes.
+- Add GitHub Actions Python regression/syntax tests, tracked-secret checks, dependency vulnerability auditing and weekly Dependabot checks.
+- Add regression tests, explicit operational setup and recovery instructions. The current SQLite database is **not encrypted at rest**; v5.1 only encrypts exported backups.
+- Retain localhost-only access and human-controlled live assessments. No public hosting, MFA, team roles, full-disk encryption or unrestricted automated testing is introduced.
+
 ## v5.0 — Single-Operator Security Foundation (localhost only)
 
 - Add optional locally configured administrator authentication with scrypt password verifiers; no default credential.

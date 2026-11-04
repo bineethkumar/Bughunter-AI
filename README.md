@@ -1,4 +1,10 @@
-# BugHunt AI v5.0 — Security Foundation (local workstation)
+# BugHunt AI v5.1 — Local Security and Backup Hardening
+
+**Use the secure localhost launcher** from v5.0 and run `python -m app.preflight` to check local security prerequisites. On **Python 3.11+**, create an authenticated encrypted SQLite snapshot with `python -m app.backup create`, verify it with `python -m app.backup verify <file.bhenc>`, or extract it to a **new** file with `python -m app.backup extract <file.bhenc> --output restored.sqlite3`. The tool prompts for a passphrase; do not supply passphrases through CLI arguments or commit backups. See `UPGRADE_FROM_V5_0.md` and `SECURITY_DEPLOYMENT.md` for Windows/Linux commands and recovery safeguards.
+
+**Trust boundary:** the **backup** is encrypted, but the running SQLite database, derived observations and local admin verifier are *not* encrypted. The dashboard is still localhost-only, single-operator software; no cloud or internet deployment is supported. v5.1 adds CI regression and dependency-audit checks, not a production security certification.
+
+## v5.0 — Security Foundation (local workstation)
 
 **v5.0 adds an opt-in administrator sign-in boundary** for the existing research dashboard; it does not yet enable safe public deployment. Install the dependencies, run `python -m app.security setup-admin`, and use `run_secure_windows.bat` or `./run_secure_linux_mac.sh`. Then open `http://127.0.0.1:8000` and sign in. See `UPGRADE_FROM_V4_2.md` for Windows/Linux steps, preserving existing SQLite data, password rotation, threat model and release limitations.
 
@@ -55,7 +61,7 @@ The workflow engine makes **no external requests**, and cannot establish actual 
 
 # BugHunt AI v3.1 — Application Mapping Release
 
-> **Purpose:** A local-first security research workstation with a controlled **opt-in live HTTPS review** for individually approved public program assets. It also processes imported evidence, monitors program rules, prepares reports, and requires human verification. Live mode only performs a bounded number of non-authenticated, GET-only checks. It never attempts exploitation, state changes, or automated bounty submissions. Most agents are deterministic; Ollama is an optional local AI reviewer. **Not safe to expose on the internet: there is no user authentication.**
+> **Purpose:** A local-first security research workstation with a controlled **opt-in live HTTPS review** for individually approved public program assets. It also processes imported evidence, monitors program rules, prepares reports, and requires human verification. Live mode only performs a bounded number of non-authenticated, GET-only checks. It never attempts exploitation, state changes, or automated bounty submissions. Most agents are deterministic; Ollama is an optional local AI reviewer. **Not safe to expose on the internet: optional localhost-only administrator sign-in is not production identity management.**
 
 
 ## NEW in v3.1 — Application Map from offline HAR evidence
@@ -344,7 +350,7 @@ The tests use synthetic data; they do not connect to real bounty targets.
 
 ## 11. Limitations and privacy
 
-- **Not internet-deployable as-is:** it has no authentication, MFA, per-user access control, production secret manager, encryption at rest, encrypted backups, signed artifact provenance, or multi-tenant isolation. Keep the server on localhost and database on a private device.
+- **Not internet-deployable as-is:** optional single-operator local authentication exists (v5.0+), but MFA, multi-user access control, production secret management, database encryption at rest, signed artifact provenance and multi-tenant isolation do not. Backups can be encrypted with a unique passphrase (v5.1). Keep the server bound to localhost and the live database on a private device.
 - SQLite is suitable for a **single local operator**, not distributed long-running research teams.
 - Incoming artifact content is processed in memory and derived observations are stored. Redaction is best-effort, not a guarantee that confidential details cannot appear in labels or messages. Avoid uploading sensitive customer data, actual session tokens or private researcher credentials.
 - External platform API credentials are provided via environment variables and are never persisted to SQLite; read-only API content is previewed only.

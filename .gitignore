@@ -6,3 +6,8 @@ data/
 .env
 *.db
 *.sqlite3
+# v5.1 encrypted backups, private runtime credentials
+*.bhenc
+backups/
+.admin_credentials.json
+.env.*
