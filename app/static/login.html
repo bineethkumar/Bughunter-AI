@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><title>BugHunt AI — Operator sign in</title>
+<link rel="stylesheet" href="/static/login.css"></head>
+<body><main class="login-panel"><div class="mark">⬡</div><div class="eyebrow">BUGHUNT AI / LOCAL WORKSPACE</div>
+<h1>Operator sign in</h1>
+<p>Unlock your local security research dashboard. Credentials are verified on this device.</p>
+<form id="login-form" autocomplete="on"><label for="password">Administrator password</label>
+<input id="password" name="password" type="password" minlength="14" maxlength="512" autocomplete="current-password" required autofocus>
+<button id="login-submit" type="submit">Sign in</button></form><p class="error" id="login-error" role="alert" aria-live="polite"></p>
+<div class="hint">The administrator is configured locally using <code>python -m app.security setup-admin</code>.</div></main>
+<script src="/static/login.js" defer></script></body></html>

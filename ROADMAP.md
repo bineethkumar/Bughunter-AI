@@ -108,3 +108,12 @@ Implemented offline session state transitions, abstract workflow action policy c
 ## v4.2 release delivered
 
 Implemented offline research cases, evidence references, structured multi-agent annotations, review status and a local audit timeline. Automatic summaries remain deterministic and unverified. Next: optional production identity management, encrypted storage and secure deployments rather than autonomous exploitation.
+
+
+## v5.0 Security Foundation delivered
+
+- Single local administrator authentication (opt-in); cryptographically derived password verifier; expiring session and CSRF protections; login throttling, logout and audit rows.
+- Loopback-only HTTP guard and defensive headers; secure local startup scripts. Tested alongside existing research modules.
+- Explicitly **not production-cloud ready**: future increments need persistent identity management / MFA, TLS termination, encrypted storage and backups, isolated worker identities, secret rotation and safe remote access, migration to a team-ready database, operational metrics, and an external security review.
+
+**Recommended next milestone:** v5.1 secured deployment prerequisites (threat modeling, MFA/SSO selection, managed secrets, encrypted backing storage, CI and integration tests) rather than exposing the local application on the open internet.
