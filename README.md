@@ -384,3 +384,7 @@ Migration guide: see `UPGRADE_FROM_V3_1.md`.
 The **Research cases** workspace groups independently created review candidates from earlier versions into a case timeline. Select an authorized program, create a short investigation title and synthetic resource tag, optionally attach existing internal review/finding IDs, and click **Analyze linked references**. The deterministic Authorization, Behavior, Correlation and Triage contributors add cautions and summarize source types. Add your own sanitized observation, counter-evidence, or hypothesis, then document an independent review before closing the case.
 
 No HAR contents, cookies, session identifiers, URLs or personally identifying values are accepted in the new note fields. Results are **not confirmed vulnerabilities**, and v4.2 has no new active target-testing or external reporting code. See `UPGRADE_FROM_V4_1.md` for migration instructions.
+
+## v5.2: optional encrypted evidence vault
+
+The v5.2 endpoints under `/api/vault/records` store curated case notes with authenticated AES-256-GCM using a unique salt and nonce per record, with a passphrase derived via scrypt. They require **secure administrator login** and the process-secret `BUGHUNT_VAULT_PASSPHRASE`. Existing observations, findings, and the underlying SQLite database remain unencrypted. Back up your vault passphrase separately. See `UPGRADE_FROM_V5_1.md`.

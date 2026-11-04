@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research, security
+from . import platforms, operations, live, appmap, authz, behavior, research, security, vault
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -133,6 +133,7 @@ def init_db():
         behavior.migrate(conn)
         research.migrate(conn)
         security.migrate(conn)
+        vault.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -1219,3 +1220,52 @@ def start_live_run(plan: LiveRequestIn):
         event(c,'live',f'Operator started bounded HTTPS review #{run_id} for program #{plan.program_id}')
     LIVE_POOL.submit(_run_live,run_id)
     return {'run_id':run_id,'status':'Queued','message':'Permissioned read-only run scheduled locally'}
+
+
+# v5.2: Optional encrypted, program-scoped research note vault.
+class VaultNoteIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int = Field(ge=1)
+    label: str = Field(min_length=3, max_length=80)
+    note: str = Field(min_length=8, max_length=8192)
+
+def _vault_guard() -> str:
+    if not security.auth_required():
+        raise HTTPException(403, 'Secure login mode is required for the evidence vault')
+    try:
+        return vault.require_passphrase()
+    except vault.VaultError as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+@app.post('/api/vault/records', status_code=201)
+def vault_create_record(data: VaultNoteIn):
+    phrase=_vault_guard()
+    with connect() as c:
+        try:
+            rid=vault.store(c,data.program_id,data.label,data.note,phrase)
+        except vault.VaultError as exc:
+            raise HTTPException(422,str(exc)) from exc
+    return {'id':rid, 'stored_encrypted':True}
+
+@app.get('/api/vault/records')
+def vault_records(program_id: int):
+    _vault_guard()
+    with connect() as c:
+        return {'records':vault.list_records(c,program_id)}
+
+@app.get('/api/vault/records/{record_id}')
+def vault_record(record_id: int, program_id: int):
+    phrase=_vault_guard()
+    with connect() as c:
+        try:
+            return vault.retrieve(c,program_id,record_id,phrase)
+        except vault.VaultError as exc:
+            raise HTTPException(404,str(exc)) from exc
+
+@app.delete('/api/vault/records/{record_id}')
+def vault_delete_record(record_id: int, program_id: int):
+    _vault_guard()
+    with connect() as c:
+        if not vault.delete(c,program_id,record_id):
+            raise HTTPException(404,'Record not found')
+    return {'deleted':True}
