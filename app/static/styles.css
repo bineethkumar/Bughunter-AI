@@ -64,3 +64,10 @@
 .live-path-list span{color:#87a0b9}
 .live-history .table-title{max-width:280px;overflow-wrap:anywhere}
 @media(max-width:800px){.live-path-list>div{flex-direction:column}}
+
+/* v3.1 application mapping */
+.map-role {display:inline-block; margin:3px 5px 3px 0; padding:5px 8px; background:#1f2d41; border:1px solid #394a60; border-radius:6px; color:#d7e4f2; font-size:12px}
+.map-history {padding:9px 0; border-bottom:1px solid #354053}
+.map-stats {padding:14px; background:#1a2940; border:1px solid #31455c; border-radius:9px; margin-top:13px; font-size:14px}
+.map-scroll {width:100%; overflow-x:auto}
+#map-feedback {margin-top:10px; overflow-wrap:anywhere}

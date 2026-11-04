@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live
+from . import platforms, operations, live, appmap
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -116,6 +116,7 @@ def init_db():
         if 'ai_review' not in cols:
             conn.execute("ALTER TABLE findings ADD COLUMN ai_review TEXT NOT NULL DEFAULT ''")
         operations.migrate(conn)
+        appmap.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -179,6 +180,19 @@ class ArtifactIn(BaseModel):
     kind: str
     asset: str = Field(max_length=800)
     payload: dict
+
+
+class HarRecordIn(BaseModel):
+    url: str = Field(max_length=2048)
+    method: str = Field(max_length=12)
+    status: int
+    content_type: str = Field(default='', max_length=120)
+
+
+class HarMapImportIn(BaseModel):
+    program_id: int
+    role_label: str = Field(default='Unlabeled', min_length=1, max_length=32)
+    records: list[HarRecordIn] = Field(min_length=1, max_length=appmap.MAX_RECORDS)
 
 
 class ReviewIn(BaseModel):
@@ -268,6 +282,7 @@ def agents():
         {'name':'Passive Web Analyst','role':'Reviews supplied HTTP response metadata, no requests sent','state':'Ready'},
         {'name':'Source Code Analyst','role':'Flags code smells in provided excerpts','state':'Ready'},
         {'name':'SAST Importer','role':'Normalizes Semgrep JSON signals','state':'Ready'},
+        {'name':'HAR Application Mapper','role':'Imports offline HAR metadata and groups routes by method, response and manually labeled role; makes no vulnerability claims','state':'Ready'},
         {'name':'Dedup & Triage','role':'Merges repeat signals and applies conservative risk labels','state':'Ready'},
         {'name':'Evidence Correlator','role':'Groups related independent signals for your review; never asserts attack chains','state':'Ready'},
         {'name':'Notification Agent','role':'Creates safe in-app alerts for new candidate findings and policy reminders','state':'Ready'},
@@ -373,6 +388,39 @@ def add_artifact(a: ArtifactIn):
                         (a.program_id,asset,a.kind,json.dumps(observations),'Queued',stamp()))
         event(c,'intake',f'Imported {a.kind} evidence for approved asset {canonical_host(asset)} ({len(observations)} observations)')
         return {'artifact_id':cur.lastrowid, 'observations':len(observations), 'message':'Only sanitized observations retained; raw input discarded'}
+
+
+@app.post('/api/app-map/import', status_code=201)
+def import_har_map(data: HarMapImportIn):
+    """Import only sanitized HAR metadata. Never stores raw HAR/cookies/bodies."""
+    with connect() as c:
+        program = c.execute('SELECT * FROM programs WHERE id=?',(data.program_id,)).fetchone()
+        if program is None:
+            raise HTTPException(404, detail='Program not found')
+        if not program['authorized']:
+            raise HTTPException(403, detail='Program authorization must be affirmed')
+        if operations.policy_due(program, operations.get_settings(c)['policy_review_days']):
+            raise HTTPException(403, detail='Program policy review is due')
+        try:
+            result = appmap.ingest(c, program_id=data.program_id, role=data.role_label,
+                records=[x.model_dump() for x in data.records],
+                allowed=json.loads(program['allowed_hosts']),
+                excluded=json.loads(program['excluded_hosts']), timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+        event(c,'app-map',f'Imported {result["accepted"]} sanitized route observations into program #{data.program_id}')
+        return result
+
+
+@app.get('/api/app-map')
+def get_app_map(program_id: int):
+    with connect() as c:
+        program = c.execute('SELECT id,name FROM programs WHERE id=?',(program_id,)).fetchone()
+        if program is None:
+            raise HTTPException(404,detail='Program not found')
+        data = appmap.get_map(c, program_id)
+        data['program_name'] = program['name']
+        return data
 
 
 @app.get('/api/artifacts')

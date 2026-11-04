@@ -1,6 +1,46 @@
-# BugHunt AI v3 — HackerOne / Bugcrowd Research Command Center
+# BugHunt AI v3.1 — Application Mapping Release
 
 > **Purpose:** A local-first security research workstation with a controlled **opt-in live HTTPS review** for individually approved public program assets. It also processes imported evidence, monitors program rules, prepares reports, and requires human verification. Live mode only performs a bounded number of non-authenticated, GET-only checks. It never attempts exploitation, state changes, or automated bounty submissions. Most agents are deterministic; Ollama is an optional local AI reviewer. **Not safe to expose on the internet: there is no user authentication.**
+
+
+## NEW in v3.1 — Application Map from offline HAR evidence
+
+**This release deliberately focuses on one milestone**: ingesting previously captured HAR files and mapping observed application routes. It does **not** claim IDOR, authorization-bypass, or business-logic detection. Those need additional verified security rules and are the next research milestone. Everything from v3 (programs, reports, local agents, controlled live HTTPS review) remains available.
+
+### Quick start on Windows
+
+1. Extract `BugHunt_AI_V3_1_Application_Mapping.zip` into your working folder.
+2. Open the `bughunt_ai_v3_1` folder; double-click `run_windows.bat` (Python 3.10+).
+3. Open `http://127.0.0.1:8000` (local computer only).
+4. Click **Application map** in the left navigation.
+5. Select an **approved** program. For a first dry run, select **Demo Sandbox**.
+6. For a safe demo, choose `examples/har/guest_demo.har`, set role label `Guest`, and click **Import offline HAR metadata**.
+7. Import `examples/har/member_demo.har` with role label `Account A`.
+8. Inspect the grouped route inventory. One synthetic project route will have different observed status codes across roles. **That variation is not a confirmed vulnerability.**
+
+To map your own captures, export a HAR from a browser or other authorized source, review what it contains, and import it with an appropriate **test role label**. HAR files may contain passwords, tokens, cookies, private URLs, or sensitive responses; do not share unredacted HAR files or import them to a remote service. The importer runs in your local browser and sends **only** reduced route metadata to the local API; it ignores request/response headers, bodies, query strings and cookies. Unknown route segments are replaced with `{value}` to limit leakage of account IDs and names. Never use a real person's name as the role label.
+
+| v3.1 field | Stored? |
+|---|---|
+| Approved hostname, coarse route template, HTTP method | Yes |
+| Numeric HTTP response status and broad media type class | Yes |
+| Manually entered role label and sample counts | Yes |
+| Raw path parameters, query strings, fragments | No |
+| Request/response bodies, authorization headers, cookies | No |
+| HAR raw entry JSON / original HAR file | No |
+| New vulnerability finding solely from HAR map | **No** |
+
+Scope rules are enforced again on the backend. Ineligible external hosts and invalid methods/statuses are skipped and counted; if all supplied records are ineligible the import is rejected without storage. There is a limit of **1,200 HAR entries per file**, **8 MB** local file size (browser UI), and one import at a time. These limits do not guarantee that an arbitrary HAR is safe to handle; examine sensitive evidence and keep your environment local.
+
+Backend endpoint: `POST /api/app-map/import` accepts `program_id`, `role_label`, and a `records` list consisting only of `{url,method,status,content_type}`. `GET /api/app-map?program_id=1` returns the route inventory and import history. Raw HAR is not accepted by the endpoint. The app rejects unapproved programs or overdue scope attestations. Data persists in a new SQLite table and old v3 data is not deleted.
+
+**To upgrade an existing v3 installation and preserve your data**, see `UPGRADE_FROM_V3.md` before starting the new application.
+
+### What this milestone does not do
+
+It does not crawl websites, replay HAR requests, guess resource IDs, bypass authentication, launch Burp, or infer exploitability. Differences between roles can be caused by legitimate permissions, caching, request context, or different resources. Version 4.0 will focus on manually specified expected-access policies and verifiable contradictions in synthetic/authorized data before any claims of automatic authorization analysis.
+
+---
 
 ## 1. What is included in v3
 

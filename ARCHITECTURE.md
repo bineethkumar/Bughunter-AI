@@ -1,3 +1,22 @@
+# BugHunt AI v3.1 — Architecture Addendum
+
+## Route map module
+
+- `app/appmap.py`: offline HTTP metadata normalization, exact program-scope checks, conservative path templating, aggregation, SQLite migration, and map reads.
+- `app/main.py`: `/api/app-map/import` and `/api/app-map`, with program authorization and policy-review enforcement.
+- `app/static/appmap.js`: browser-local HAR parsing and sanitization before import; no raw HAR is uploaded.
+- `app/static/index.html`: application-map page and manual test-role labeling.
+- `tests/test_appmap.py`: synthetic fixture tests for privacy, unauthorized imports, scope filtering, role comparisons and deduplication.
+- `examples/har/`: purely synthetic Guest and Account A HAR exports.
+
+**Data model:** `app_route_observations` aggregates unique `(program, host, coarse path, HTTP method, role label, response status, content class)` with occurrence counts. `app_map_imports` stores counts of processed/skipped records and synthetic role labels. No raw evidence is stored.
+
+**No live interaction:** v3.1 application mapping does not issue target requests and does not alter the separate v3 live review guardrails.
+
+**Threat-model limitations:** The route vocabulary is intentionally coarse; two distinct unknown routes can collapse to one template. Roles are user-labeled and not authenticated or independently verified. Status codes alone cannot establish ownership, authorization, vulnerability, or impact. The import endpoint is not a production multi-user service; keep the application local and do not expose localhost via unauthenticated port forwarding.
+
+---
+
 # BugHunt AI v3 — Architecture, Agent Roles and Trust Boundaries
 
 ## Design intent
