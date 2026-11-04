@@ -58,9 +58,9 @@
       }).filter(Boolean);
       if(!records.length) throw Error('No parsable HTTP URL records found in this HAR file.');
       const response=await api('/api/app-map/import', {method:'POST',body:JSON.stringify({
-        program_id:Number($map('map-program').value),role_label:role,records
+        program_id:Number($map('map-program').value),role_label:role,resource_relation:$map('map-resource-relation').value,records
       })});
-      feedback.textContent=`Imported ${response.accepted} of ${response.provided} sanitized records. ${response.out_of_scope_skipped} outside scope, ${response.invalid_skipped} invalid. No headers, bodies, query strings or cookies were sent.`;
+      feedback.textContent=`Imported ${response.accepted} of ${response.provided} sanitized records (resource relationship: ${$map('map-resource-relation').value}). ${response.out_of_scope_skipped} outside scope, ${response.invalid_skipped} invalid. No headers, bodies, query strings or cookies were sent.`;
       $map('map-file').value='';
       await renderMap();
     } catch(err) { feedback.textContent=`Import failed: ${err.message}`; }

@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap
+from . import platforms, operations, live, appmap, authz
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -117,6 +117,7 @@ def init_db():
             conn.execute("ALTER TABLE findings ADD COLUMN ai_review TEXT NOT NULL DEFAULT ''")
         operations.migrate(conn)
         appmap.migrate(conn)
+        authz.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -192,7 +193,25 @@ class HarRecordIn(BaseModel):
 class HarMapImportIn(BaseModel):
     program_id: int
     role_label: str = Field(default='Unlabeled', min_length=1, max_length=32)
+    resource_relation: str = Field(default='unspecified')
     records: list[HarRecordIn] = Field(min_length=1, max_length=appmap.MAX_RECORDS)
+
+
+class AuthzPolicyIn(BaseModel):
+    program_id: int
+    host: str = Field(min_length=1, max_length=253)
+    route_template: str = Field(min_length=1, max_length=300)
+    method: str = Field(min_length=3, max_length=8)
+    role_label: str = Field(min_length=1, max_length=32)
+    resource_relation: str = 'unspecified'
+    expected: str
+    policy_source: str = 'operator_defined'
+
+
+class AuthzReviewIn(BaseModel):
+    program_id: int
+    state: str
+    reviewer_notes: str = Field(default='', max_length=3000)
 
 
 class ReviewIn(BaseModel):
@@ -283,6 +302,7 @@ def agents():
         {'name':'Source Code Analyst','role':'Flags code smells in provided excerpts','state':'Ready'},
         {'name':'SAST Importer','role':'Normalizes Semgrep JSON signals','state':'Ready'},
         {'name':'HAR Application Mapper','role':'Imports offline HAR metadata and groups routes by method, response and manually labeled role; makes no vulnerability claims','state':'Ready'},
+        {'name':'Authorization Policy Analyst','role':'Compares manually declared role/resource expectations with sanitized HAR status patterns; all candidates require independent validation','state':'Offline review'},
         {'name':'Dedup & Triage','role':'Merges repeat signals and applies conservative risk labels','state':'Ready'},
         {'name':'Evidence Correlator','role':'Groups related independent signals for your review; never asserts attack chains','state':'Ready'},
         {'name':'Notification Agent','role':'Creates safe in-app alerts for new candidate findings and policy reminders','state':'Ready'},
@@ -401,9 +421,15 @@ def import_har_map(data: HarMapImportIn):
             raise HTTPException(403, detail='Program authorization must be affirmed')
         if operations.policy_due(program, operations.get_settings(c)['policy_review_days']):
             raise HTTPException(403, detail='Program policy review is due')
+        if data.resource_relation not in authz.RELATIONS:
+            raise HTTPException(422, detail='Invalid resource relationship')
         try:
             result = appmap.ingest(c, program_id=data.program_id, role=data.role_label,
                 records=[x.model_dump() for x in data.records],
+                allowed=json.loads(program['allowed_hosts']),
+                excluded=json.loads(program['excluded_hosts']), timestamp=stamp())
+            authz.observe_import(c, program_id=data.program_id, role=data.role_label,
+                relation=data.resource_relation, records=[x.model_dump() for x in data.records],
                 allowed=json.loads(program['allowed_hosts']),
                 excluded=json.loads(program['excluded_hosts']), timestamp=stamp())
         except ValueError as exc:
@@ -421,6 +447,71 @@ def get_app_map(program_id: int):
         data = appmap.get_map(c, program_id)
         data['program_name'] = program['name']
         return data
+
+
+@app.post('/api/authz/policies', status_code=201)
+def add_authz_policy(payload: AuthzPolicyIn):
+    with connect() as c:
+        program = c.execute('SELECT * FROM programs WHERE id=?',(payload.program_id,)).fetchone()
+        if program is None:
+            raise HTTPException(404, detail='Program not found')
+        if not program['authorized']:
+            raise HTTPException(403, detail='Program is not authorized')
+        if operations.policy_due(program, operations.get_settings(c)['policy_review_days']):
+            raise HTTPException(403, detail='Program policy review is due')
+        try:
+            rule_id = authz.save_policy(c, program_id=payload.program_id,
+                host=payload.host, route=payload.route_template, method=payload.method,
+                role=payload.role_label, relation=payload.resource_relation,
+                expectation=payload.expected, source=payload.policy_source,
+                allowed=json.loads(program['allowed_hosts']),
+                excluded=json.loads(program['excluded_hosts']), timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+        event(c,'authz',f'Updated manual authorization rule #{rule_id} for program #{payload.program_id}')
+        return {'policy_id':rule_id,'message':'Policy rule saved; no active tests performed.'}
+
+
+@app.get('/api/authz/policies')
+def list_authz_policies(program_id: int):
+    with connect() as c:
+        if c.execute('SELECT id FROM programs WHERE id=?',(program_id,)).fetchone() is None:
+            raise HTTPException(404, detail='Program not found')
+        return authz.get_policy_rules(c,program_id)
+
+
+@app.post('/api/authz/evaluate')
+def evaluate_authz(program_id: int):
+    with connect() as c:
+        program = c.execute('SELECT * FROM programs WHERE id=?',(program_id,)).fetchone()
+        if program is None:
+            raise HTTPException(404, detail='Program not found')
+        if not program['authorized']:
+            raise HTTPException(403, detail='Program is not authorized')
+        if operations.policy_due(program, operations.get_settings(c)['policy_review_days']):
+            raise HTTPException(403, detail='Program policy review is due')
+        return authz.evaluate(c,program_id=program_id,timestamp=stamp(),
+            allowed=json.loads(program['allowed_hosts']),
+            excluded=json.loads(program['excluded_hosts']))
+
+
+@app.post('/api/authz/cases/{case_id}/review')
+def review_authz_case(case_id: int, payload: AuthzReviewIn):
+    with connect() as c:
+        program = c.execute('SELECT authorized FROM programs WHERE id=?',(payload.program_id,)).fetchone()
+        if program is None:
+            raise HTTPException(404, detail='Program not found')
+        if not program['authorized']:
+            raise HTTPException(403, detail='Program is not authorized')
+        try:
+            result = authz.review_case(c,program_id=payload.program_id,case_id=case_id,
+                                       state=payload.state,notes=payload.reviewer_notes)
+        except ValueError as exc:
+            raise HTTPException(422, detail=str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404, detail=str(exc)) from exc
+        event(c,'authz',f'Authorization case #{case_id} marked {payload.state}')
+        return result
 
 
 @app.get('/api/artifacts')
