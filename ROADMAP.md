@@ -1,3 +1,9 @@
+## v7.0 — Integrated Research and Evaluation (current roadmap milestone)
+
+The local dashboard integrates an aggregate workflow pulse and a reproducible two-scenario synthetic holdout with patched controls. Scores explicitly account for false negatives and abstention. This closes the planned v6.1–v7.0 feature sequence, **not** the research problem of autonomous web vulnerability detection.
+
+Follow-on work, if independently justified: blind third-party adjudication of authorized evaluation data, reproducibility across different application architectures, threat modeling of storage/deployment, and developer-experience improvements. No expectation of automatic exploit replay or publicly hosted deployment.
+
 ## v6.3 — Evidence-grounded research reasoning (implemented)
 
 Deterministic offline hypothesis dossiers link to exact abstract policy and observation references, compare permitted controls, and flag counterevidence and missing proof. Optional local AI notes remain unverified commentary; synthetic test outcomes are not real-world validation.
