@@ -1,6 +1,7 @@
 """Regression tests for the optional single-operator authentication boundary."""
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,7 +18,7 @@ class OperatorSecurityTests(unittest.TestCase):
         cls.original = os.environ.get('BUGHUNT_DATA_DIR')
         os.environ['BUGHUNT_DATA_DIR'] = cls.tmp.name
         # Create the SQLite tables before enabling the auth middleware.
-        with sqlite3.connect(os.path.join(cls.tmp.name, 'bughunt.sqlite3')) as conn:
+        with closing(sqlite3.connect(os.path.join(cls.tmp.name, 'bughunt.sqlite3'))) as conn, conn:
             security.migrate(conn)
         security.store_password('synthetic-testing-password-is-long')
 
@@ -34,7 +35,7 @@ class OperatorSecurityTests(unittest.TestCase):
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
         self.client = TestClient(app)
-        with sqlite3.connect(os.path.join(self.tmp.name, 'bughunt.sqlite3')) as conn:
+        with closing(sqlite3.connect(os.path.join(self.tmp.name, 'bughunt.sqlite3'))) as conn, conn:
             conn.execute('DELETE FROM security_login_failures')
             conn.execute('DELETE FROM security_sessions')
 
@@ -77,7 +78,7 @@ class OperatorSecurityTests(unittest.TestCase):
 
     def test_expired_session_and_origin_rejection(self):
         self.sign_in()
-        with sqlite3.connect(os.path.join(self.tmp.name,'bughunt.sqlite3')) as conn:
+        with closing(sqlite3.connect(os.path.join(self.tmp.name,'bughunt.sqlite3'))) as conn, conn:
             conn.execute('UPDATE security_sessions SET expires_at=0')
         self.assertEqual(self.client.get('/api/summary').status_code,401)
         self.assertEqual(self.client.post('/api/security/login',headers={'Origin':'https://unrelated.invalid'},json={'password':'synthetic-testing-password-is-long'}).status_code,403)

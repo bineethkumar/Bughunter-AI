@@ -1,6 +1,7 @@
 """Offline backup regressions use only synthetic records; no live targets."""
 import os
 import sqlite3
+from contextlib import closing
 import stat
 import tempfile
 import unittest
@@ -18,7 +19,7 @@ class EncryptedBackupTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.db = self.root / 'bughunt.sqlite3'
         self.passphrase = 'synthetic-only-backup-passphrase-2026'
-        with sqlite3.connect(self.db) as db:
+        with closing(sqlite3.connect(self.db)) as db, db:
             db.execute('PRAGMA journal_mode=WAL')
             db.execute('CREATE TABLE records(value TEXT NOT NULL)')
             db.execute('INSERT INTO records VALUES (?)', ('SYNTHETIC_EVIDENCE_DO_NOT_LEAK',))
@@ -30,7 +31,7 @@ class EncryptedBackupTests(unittest.TestCase):
         self.assertGreaterEqual(backup.verify_backup(encrypted, self.passphrase), 1)
         with patch.dict(os.environ, {'BUGHUNT_DATA_DIR': str(self.root)}):
             restored = backup.extract_backup(encrypted, self.passphrase, self.root / 'recovered.sqlite3')
-        with sqlite3.connect(restored) as conn:
+        with closing(sqlite3.connect(restored)) as conn, conn:
             self.assertEqual(conn.execute('SELECT value FROM records').fetchone()[0],
                              'SYNTHETIC_EVIDENCE_DO_NOT_LEAK')
         if os.name != 'nt':

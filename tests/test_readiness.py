@@ -1,6 +1,7 @@
 """Synthetic release-readiness evaluations. Do not access external websites."""
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +17,7 @@ class ReadinessTests(unittest.TestCase):
             "BUGHUNT_AUTH_REQUIRED":"0","BUGHUNT_VAULT_PASSPHRASE":""})
         self.env.start()
         self.db=Path(self.temp.name)/"bughunt.sqlite3"
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute("CREATE TABLE local_fixture(value TEXT)")
         if os.name != "nt":
             self.db.chmod(0o600)
@@ -46,7 +47,7 @@ class ReadinessTests(unittest.TestCase):
             self.assertFalse(next(x["ok"] for x in report["checks"] if x["key"]=="database_integrity"))
 
     def test_encrypted_vault_requires_unlock_passphrase(self):
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute("CREATE TABLE vault_records(id INTEGER PRIMARY KEY)")
             c.execute("INSERT INTO vault_records(id) VALUES(1)")
         with patch.dict(os.environ,{"BUGHUNT_AUTH_REQUIRED":"1"}):

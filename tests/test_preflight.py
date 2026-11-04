@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,7 +20,7 @@ class PreflightTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
         security.store_password('synthetic-admin-password-more-than-14')
-        with sqlite3.connect(self.root / 'bughunt.sqlite3') as db:
+        with closing(sqlite3.connect(self.root / 'bughunt.sqlite3')) as db, db:
             db.execute('CREATE TABLE synthetic(s TEXT)')
         if os.name != 'nt':
             (self.root / 'bughunt.sqlite3').chmod(0o600)
