@@ -1,3 +1,16 @@
+# Version-by-version delivery roadmap
+
+- **v3.0 — Delivered:** Local dashboard, authorized bounded public HTTPS checks, alerts, report review and synthetic tests.
+- **v3.1 — This release:** HAR metadata import, safe route normalization, role-labeled application mapping, synthetic comparative example and verification tests. **No claims of detecting IDOR.**
+- **v4.0 — Next, not built:** Explicit security policy matrix for synthetic/authorized application accounts, expected-versus-observed comparisons, reviewer-led validation workflow, precision and false-positive benchmarks.
+- **v4.1 — Later:** Session-state and business-workflow modeling on controlled data with reproducible expected outcomes.
+- **v4.2 — Later:** Shared case evidence and multi-agent hypothesis tracking.
+- **v5.0 — Later:** Authenticated deployment, encrypted evidence storage, isolated workers, data retention controls, and broader security review.
+
+Do not claim delivery of future roadmap capabilities.
+
+---
+
 # BugHunt AI — Long-Term Product Roadmap
 
 This roadmap separates **running today** from **architecture recommended for later**, so there is no mistaken claim that a complete autonomous research service is already delivered.

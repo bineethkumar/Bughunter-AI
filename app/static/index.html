@@ -17,6 +17,7 @@
       <button class="navitem" data-view="findings"><span>◈</span> Findings <b id="nav-review-count" class="nav-count">0</b></button>
       <button class="navitem" data-view="programs"><span>▤</span> Programs</button>
       <button class="navitem" data-view="evidence"><span>▣</span> Evidence inbox</button>
+      <button class="navitem" data-view="appmap"><span>⌁</span> Application map</button>
       <button class="navitem" data-view="agents"><span>✳</span> AI agents</button>
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
       <button class="navitem" data-view="correlations"><span>⬡</span> Signal groups</button>
@@ -40,6 +41,27 @@
       <section id="view-findings" class="view"><div class="page-head"><div><div class="eyebrow">ANALYSIS / FINDINGS</div><h1>Finding <span class="accent">inbox.</span></h1><p>Review and validate AI-assisted signals before you report anything.</p></div></div><div class="panel table-panel"><div class="filters"><input type="search" id="finding-search" class="input search-field" placeholder="Search findings, assets, sources..." /><select id="finding-status" class="input"><option value="all">All review states</option><option>Needs Review</option><option>Confirmed</option><option>Dismissed</option><option>Reported</option></select><select id="finding-severity" class="input"><option value="all">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option></select></div><div id="findings-table"></div></div></section>
       <section id="view-programs" class="view"><div class="page-head"><div><div class="eyebrow">AUTHORIZED ASSETS / SCOPE</div><h1>Program <span class="accent">manager.</span></h1><p>Every imported artifact must belong to an approved, explicitly scoped program.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-outline" id="platform-connect">↻ Preview platform scopes</button><button class="btn btn-primary" id="program-page-add">+ Add program</button></div></div><div class="notice"><strong>Scope enforcement is active.</strong> Exclusions take priority; matching is exact or explicit subdomain wildcard only. Your approval flag is an operator attestation, not proof of legal authorization.</div><div class="program-grid" id="program-grid"></div></section>
       <section id="view-evidence" class="view"><div class="page-head"><div><div class="eyebrow">INTAKE / EVIDENCE</div><h1>Evidence <span class="accent">inbox.</span></h1><p>Import previously collected, authorized HTTP metadata, source excerpts, or Semgrep JSON.</p></div><div class="page-actions"><button class="btn btn-outline" id="evidence-import">+ Import evidence</button><button class="btn btn-primary" id="evidence-run">▶ Run queued</button></div></div><div class="notice"><strong>Privacy by default:</strong> source content and cookie values are inspected only in memory; saved artifacts contain derived signals instead of raw evidence. Avoid entering confidential or sensitive data.</div><div class="panel table-panel"><div class="panel-head"><div><div class="panel-eyebrow">PROCESSING QUEUE</div><h3>Imported artifacts</h3></div><span class="meta">This inbox only analyzes imported evidence</span></div><div id="artifact-table"></div></div></section>
+      
+      <section id="view-appmap" class="view">
+        <div class="page-head"><div><div class="eyebrow">V3.1 / APPLICATION INTELLIGENCE</div><h1>Application <span class="accent">map.</span></h1><p>Import authorized HAR files into a privacy-minimized inventory of observed routes and role-labeled response statuses.</p></div><button class="btn btn-outline" id="map-refresh">↻ Refresh map</button></div>
+        <div class="notice"><strong>Offline, observational only.</strong> This is not IDOR detection. HAR is parsed locally in your browser; only coarse route templates, hostnames, HTTP methods, statuses and role labels are transferred to localhost. Do not upload sensitive HAR files to an internet-exposed deployment.</div>
+        <div class="ops-grid">
+          <div class="panel ops-settings"><div class="panel-head"><div><div class="panel-eyebrow">AUTHORIZED PROGRAM</div><h3>Select application</h3></div></div>
+            <div class="field"><label for="map-program">Program</label><select id="map-program" class="input"></select></div>
+            <p class="tiny muted">The program must be operator-approved and pass the current policy recheck. External hosts are filtered on the server.</p>
+            <div id="map-stats" class="map-stats">Choose a program to load the map.</div>
+          </div>
+          <div class="panel ops-settings"><div class="panel-head"><div><div class="panel-eyebrow">SANITIZED HAR IMPORT</div><h3>Add observed routes</h3></div></div>
+            <form id="map-form">
+              <div class="field"><label for="map-role">Role label (manual; use test identities only)</label><input id="map-role" class="input" required maxlength="32" value="Guest" placeholder="Guest / Account A / Manager" /></div>
+              <div class="field"><label for="map-file">Previously collected HAR file (.har or .json)</label><input id="map-file" class="input" type="file" accept=".har,.json,application/json" required /></div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Import offline HAR metadata</button></div>
+            </form><p id="map-feedback" class="tiny muted" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="panel table-panel"><div class="panel-head"><div><div class="panel-eyebrow">OBSERVATIONS / NOT VULNERABILITIES</div><h3>Mapped methods and response codes</h3></div></div><div id="map-table"><div class="empty">No route metadata yet.</div></div></div>
+        <div class="panel" style="margin-top:18px;padding:22px"><div class="panel-head"><h3>Recent imports</h3></div><div id="map-imports" class="tiny muted">No HAR imports yet.</div></div>
+      </section>
       <section id="view-agents" class="view"><div class="page-head"><div><div class="eyebrow">AUTOMATION / AGENTS</div><h1>Agent <span class="accent">workforce.</span></h1><p>Purpose-built security review agents, coordinated by a scope-first workflow.</p></div><button class="btn btn-primary" id="agents-run">▶ Run agents</button></div><div class="agent-grid" id="agent-grid"></div><div class="panel methodology"><div class="panel-eyebrow">HOW THESE AGENTS WORK</div><h3>A safe decision pipeline</h3><div class="pipeline"><div><b>01</b><strong>Scope guard</strong><small>Check permissions</small></div><span>→</span><div><b>02</b><strong>Analyze evidence</strong><small>Find passive signals</small></div><span>→</span><div><b>03</b><strong>Triage & dedupe</strong><small>Remove noise</small></div><span>→</span><div><b>04</b><strong>Human review</strong><small>Confirm or dismiss</small></div><span>→</span><div><b>05</b><strong>Draft report</strong><small>No auto-submission</small></div></div></div></section>
       <section id="view-reports" class="view"><div class="page-head"><div><div class="eyebrow">DISCLOSURE / REPORTS</div><h1>Report <span class="accent">center.</span></h1><p>Generate evidence-bound Markdown reports. You decide what is ready to submit.</p></div></div><div class="notice"><strong>Human review required:</strong> reports from unverified findings are clearly labeled DRAFT. Confirmation requires validation notes. This platform does not submit reports automatically.</div><div style="margin:0 0 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="reports-platform" class="btn btn-outline">↻ View my platform submissions (read only)</button><span class="tiny muted">Reports are never submitted by this application.</span></div><div class="panel table-panel" id="reports-list"></div></section>
 
@@ -112,5 +134,6 @@
 <script src="/static/app.js"></script>
 <script src="/static/operations.js"></script>
 <script src="/static/live.js"></script>
+<script src="/static/appmap.js"></script>
 </body>
 </html>
