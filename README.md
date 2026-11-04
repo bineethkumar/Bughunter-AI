@@ -404,3 +404,8 @@ After registering an authorized program and reviewing its policy, create a sched
 ## v6.0 — Local operations readiness
 
 Run `python -m app.readiness --strict` from the virtual environment to check secure login, credentials, SQLite integrity and file permissions; use `GET /api/ops/readiness` after logging in to secure mode. Readiness explicitly reports that **public deployment is unsupported**. This version consolidates an offline workflow: evidence vault (v5.2), grounded reasoning (v5.3), offline exports (v5.4) and per-program scheduling (v5.5). No claim is made that autonomous bug discovery or Internet-ready hosting is implemented. See `RELEASE_CHECKLIST_V6.md`.
+
+
+## v6.1 benchmark milestone — Offline Authorization Oracle
+
+Run `python -m benchmark.runner` for a deterministic, **in-process synthetic** authorization test fixture or `python -m benchmark.runner --patched` for the corrected application. The benchmark compares explicit ownership policy with simulated response fingerprints, flags two seeded exposure candidates, and abstains on missing policy or generic HTTP-200 responses. Run `python -m unittest discover -s tests -q` for the complete regression suite. See `benchmark/README.md` and `UPGRADE_FROM_V6_0.md`. This module makes no network requests and does not attempt authenticated replay against bounty sites. Benchmark metrics are not evidence of real-world detection quality.

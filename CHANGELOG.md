@@ -79,3 +79,9 @@
 - Add an opt-in strict workstation readiness validator, authenticated readiness API, and recovery guidance.
 - Add synthetic security checks and safe launch/deployment checklist.
 - Public-cloud hosting, multi-user security and autonomous live vulnerability discovery remain unsupported.
+
+## v6.1 milestone — Synthetic authorization oracle benchmark
+- Add a fully offline, in-process synthetic application with human-declared ownership/share/admin rules and seeded access-control defects.
+- Add a differential classifier that requires both a verified deny policy and matching synthetic reference fingerprints before marking a candidate; unknown policies and generic 200s remain inconclusive.
+- Report TP/FP/TN/FN, precision, recall, and abstentions. Add negative, positive, and patched-app regression tests.
+- Explicitly exclude real credentials, network traffic, third-party replay, and claims of real-world IDOR detection.
