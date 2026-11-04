@@ -18,6 +18,7 @@
       <button class="navitem" data-view="programs"><span>▤</span> Programs</button>
       <button class="navitem" data-view="evidence"><span>▣</span> Evidence inbox</button>
       <button class="navitem" data-view="appmap"><span>⌁</span> Application map</button>
+      <button class="navitem" data-view="authz"><span>⚖</span> Authorization rules</button>
       <button class="navitem" data-view="agents"><span>✳</span> AI agents</button>
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
       <button class="navitem" data-view="correlations"><span>⬡</span> Signal groups</button>
@@ -54,6 +55,7 @@
           <div class="panel ops-settings"><div class="panel-head"><div><div class="panel-eyebrow">SANITIZED HAR IMPORT</div><h3>Add observed routes</h3></div></div>
             <form id="map-form">
               <div class="field"><label for="map-role">Role label (manual; use test identities only)</label><input id="map-role" class="input" required maxlength="32" value="Guest" placeholder="Guest / Account A / Manager" /></div>
+              <div class="field"><label for="map-resource-relation">Resource relationship (verified manually)</label><select id="map-resource-relation" class="input"><option value="unspecified">Unspecified / not established</option><option value="owned">Owned by test identity</option><option value="other">Owned by another test identity</option><option value="shared">Shared or delegated</option></select></div>
               <div class="field"><label for="map-file">Previously collected HAR file (.har or .json)</label><input id="map-file" class="input" type="file" accept=".har,.json,application/json" required /></div>
               <div class="form-actions"><button class="btn btn-primary" type="submit">Import offline HAR metadata</button></div>
             </form><p id="map-feedback" class="tiny muted" aria-live="polite"></p>
@@ -61,6 +63,34 @@
         </div>
         <div class="panel table-panel"><div class="panel-head"><div><div class="panel-eyebrow">OBSERVATIONS / NOT VULNERABILITIES</div><h3>Mapped methods and response codes</h3></div></div><div id="map-table"><div class="empty">No route metadata yet.</div></div></div>
         <div class="panel" style="margin-top:18px;padding:22px"><div class="panel-head"><h3>Recent imports</h3></div><div id="map-imports" class="tiny muted">No HAR imports yet.</div></div>
+      </section>
+      <section id="view-authz" class="view">
+        <div class="page-head"><div><div class="eyebrow">V4.0 / OFFLINE AUTHORIZATION INTELLIGENCE</div><h1>Authorization <span class="accent">rules.</span></h1><p>Compare explicitly stated access expectations with role and resource-labeled HTTP observations.</p></div><button class="btn btn-outline" id="authz-refresh">↻ Refresh</button></div>
+        <div class="notice"><strong>Evidence boundaries:</strong> These checks do not log in, alter requests, enumerate other users' records, or prove IDOR. A JSON 200 can still be an error payload. Only independently verified observations should be labeled Validated.</div>
+        <div class="ops-grid">
+          <div class="panel ops-settings"><div class="panel-head"><h3>Current program</h3></div>
+            <div class="field"><label for="authz-program">Authorized program</label><select class="input" id="authz-program"></select></div>
+            <p class="tiny muted">Import HAR records via Application map first. Use synthetic role labels and select their verified resource relationship.</p>
+            <div class="authz-metrics" id="authz-metrics">No evaluation yet.</div>
+          </div>
+          <div class="panel ops-settings"><div class="panel-head"><h3>Declare an expected access rule</h3></div>
+            <form id="authz-form">
+              <div class="field"><label for="authz-route">Observed coarse route</label><select class="input" id="authz-route" required></select></div>
+              <div class="form-grid">
+                <div class="field"><label for="authz-role">Test role label</label><input class="input" id="authz-role" maxlength="32" required placeholder="Member" /></div>
+                <div class="field"><label for="authz-relation">Resource relationship</label><select class="input" id="authz-relation"><option value="unspecified">Unspecified</option><option value="owned">Owned</option><option value="other">Other</option><option value="shared">Shared</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label for="authz-expectation">Expected decision</label><select class="input" id="authz-expectation"><option value="deny">Deny</option><option value="allow">Allow</option></select></div>
+                <div class="field"><label for="authz-source">Policy source</label><select class="input" id="authz-source"><option value="operator_defined">Operator hypothesis</option><option value="program_policy">Program policy</option><option value="test_plan">Approved test plan</option></select></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Save access expectation</button>
+            </form>
+          </div>
+        </div>
+        <p id="authz-feedback" class="tiny muted" aria-live="polite"></p>
+        <div class="panel table-panel" style="margin-top:20px"><div class="panel-head"><div><div class="panel-eyebrow">POLICY MODEL</div><h3>Explicit expectations</h3></div><button type="button" class="btn btn-outline btn-sm" id="authz-evaluate">Evaluate offline evidence</button></div><div id="authz-policies"></div></div>
+        <div class="panel table-panel" style="margin-top:20px;padding:20px"><div class="panel-head"><div><div class="panel-eyebrow">HUMAN VALIDATION REQUIRED</div><h3>Possible contradictions</h3></div></div><div id="authz-results"><div class="empty">No evaluation yet.</div></div></div>
       </section>
       <section id="view-agents" class="view"><div class="page-head"><div><div class="eyebrow">AUTOMATION / AGENTS</div><h1>Agent <span class="accent">workforce.</span></h1><p>Purpose-built security review agents, coordinated by a scope-first workflow.</p></div><button class="btn btn-primary" id="agents-run">▶ Run agents</button></div><div class="agent-grid" id="agent-grid"></div><div class="panel methodology"><div class="panel-eyebrow">HOW THESE AGENTS WORK</div><h3>A safe decision pipeline</h3><div class="pipeline"><div><b>01</b><strong>Scope guard</strong><small>Check permissions</small></div><span>→</span><div><b>02</b><strong>Analyze evidence</strong><small>Find passive signals</small></div><span>→</span><div><b>03</b><strong>Triage & dedupe</strong><small>Remove noise</small></div><span>→</span><div><b>04</b><strong>Human review</strong><small>Confirm or dismiss</small></div><span>→</span><div><b>05</b><strong>Draft report</strong><small>No auto-submission</small></div></div></div></section>
       <section id="view-reports" class="view"><div class="page-head"><div><div class="eyebrow">DISCLOSURE / REPORTS</div><h1>Report <span class="accent">center.</span></h1><p>Generate evidence-bound Markdown reports. You decide what is ready to submit.</p></div></div><div class="notice"><strong>Human review required:</strong> reports from unverified findings are clearly labeled DRAFT. Confirmation requires validation notes. This platform does not submit reports automatically.</div><div style="margin:0 0 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="reports-platform" class="btn btn-outline">↻ View my platform submissions (read only)</button><span class="tiny muted">Reports are never submitted by this application.</span></div><div class="panel table-panel" id="reports-list"></div></section>
@@ -135,5 +165,6 @@
 <script src="/static/operations.js"></script>
 <script src="/static/live.js"></script>
 <script src="/static/appmap.js"></script>
+<script src="/static/authz.js"></script>
 </body>
 </html>

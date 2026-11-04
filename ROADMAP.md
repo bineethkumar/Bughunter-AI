@@ -92,3 +92,11 @@ This roadmap separates **running today** from **architecture recommended for lat
 **Today:** a useful local control plane for research evidence, optional *manually authorized and bounded* public HTTPS inspection, AI-assisted review notes (if configured), human validation and reporting. This is not exploit-based automated penetration testing.
 
 **Later after engineering and actual platform authorization:** a mature, private multi-agent research workspace with additional approved offline integrations and monitoring. No system can truthfully guarantee that autonomous bots will find valid bounty issues or be accepted for reward.
+
+### v4.0 complete (offline authorization intelligence)
+- Explicit human-authored access expectations across role/relationship/route.
+- Offline policy comparisons and reviewer-validated candidate cases.
+- Future research: deeper response semantics via permitted test fixtures, more precise resource/ownership modeling and verified behavior contracts.
+
+### v4.1 planned
+- Session-state and application workflow evidence models over non-sensitive fixtures, with non-destructive replay only in controlled test applications.

@@ -98,3 +98,13 @@ flowchart TB
 ## Production roadmap
 
 See `ROADMAP.md`. The next recommended phase is secure access control, durable queue processing, verified policies, encrypted evidence, additional offline static-analysis integrations and stronger AI evaluation, **before** expanding any target-network activity.
+
+## v4.0 offline authorization policy intelligence
+
+`app/authz.py` introduces `authz_observations`, `authz_policies`, `authz_review_cases`, and a one-time migration marker. Importing a HAR through v3.1 now also aggregates observations with a **manually verified** resource relationship: `owned`, `other`, `shared` or `unspecified`. Legacy observations are migrated once under `unspecified` only, because ownership cannot be inferred from URL strings or status codes.
+
+The new UI in `app/static/authz.js` lets a researcher choose an observed host/route/method, a synthetic test role, a resource relationship, an expected allow/deny result, and a source category for that expectation. The server validates program authorization, policy freshness, and scope and only accepts exact already-observed coarse route templates. It performs **no network requests**.
+
+`POST /api/authz/evaluate?program_id=` compares the explicit expectation to sanitized observations. An expected denial paired with a JSON `200`, `201`, or `202` produces a **Needs Review** case; it does not prove protected data was returned, since applications may return JSON error messages with HTTP 200. `401` and `403` are treated as consistent with deny; `302`, `404`, `204`, and HTML `200` remain inconclusive. Cases may be independently validated or dismissed by the researcher with notes. This module does not create or submit bounty reports or change the main findings workflow.
+
+Privacy: no identifiers, raw URLs, cookies, body content or credentials are stored by these features. Do not enter real personal identities as role labels. Database constraints prevent cross-program case updates. After program scope changes, previously configured rules for newly excluded hosts are skipped by evaluation.

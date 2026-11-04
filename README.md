@@ -298,3 +298,22 @@ The tests use synthetic data; they do not connect to real bounty targets.
 - The UI was designed for desktop/mobile browsers; browser visual checks may vary by environment.
 
 For production-grade version requirements and the phased roadmap, see `ARCHITECTURE.md` and `ROADMAP.md`.
+
+## v4.0: Authorization intelligence (offline)
+
+**Authorization rules** is a new workspace built on v3.1's HAR application map. It does not independently discover IDORs, access private data, log in, or run security tests. It compares *explicit, human-entered policy expectations* with aggregate, previously collected HTTP observations to identify possible contradictions that require independent validation.
+
+To try the synthetic demo on the `Demo Sandbox` program:
+
+1. In **Application map**, import `examples/authz/member_owned.har` as role `Member`, relationship `owned`.
+2. Import `examples/authz/member_other_denied.har` as role `Member`, relationship `other`.
+3. In **Authorization rules**, choose `GET demo.example.test/api/{version}/projects/{value}`, role `Member`, relationship `other`, expected decision `deny`, policy source `test_plan`, then save.
+4. Evaluate offline evidence: the synthetic denied response (`403`) is consistent with the declared rule.
+5. Import `examples/authz/member_other_unexpected.har` using role `Member` and relationship `other`. Re-evaluate to create one **Needs Review** policy contradiction for synthetic HTTP `200` JSON.
+6. Record independent verification evidence before marking any review case as Validated. The presence of `200` JSON is insufficient by itself to establish unauthorized data access.
+
+Legacy v3.1 imports are preserved with relationship `unspecified`. Reimport approved synthetic/test-account evidence with verified relationship labels to evaluate specific ownership policies.
+
+The new API endpoints are `POST /api/authz/policies`, `GET /api/authz/policies`, `POST /api/authz/evaluate`, and `POST /api/authz/cases/{id}/review`. These endpoints work only on the locally bound application. The module does not automatically submit HackerOne or Bugcrowd reports.
+
+Migration guide: see `UPGRADE_FROM_V3_1.md`.
