@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -19,11 +19,13 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research
+from . import platforms, operations, live, appmap, authz, behavior, research, security
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+if os.name != 'nt':
+    DATA_DIR.chmod(0o700)
 DB = DATA_DIR / 'bughunt.sqlite3'
 
 app = FastAPI(title='BugHunt AI — Authorized Security Research', docs_url='/api/docs', redoc_url=None)
@@ -32,14 +34,24 @@ app.mount('/static', StaticFiles(directory=str(ROOT / 'static')), name='static')
 
 @app.middleware('http')
 async def security_headers(request, call_next):
-    if request.method in ('POST','PUT','PATCH','DELETE'):
+    # Never accept a bare session cookie as authorization for cross-site writes.
+    denied = (PlainTextResponse('Local access only', status_code=403)
+              if not security.loopback_client(request) else security.enforce(request, ROOT / 'static'))
+    if denied is None and request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
         origin = request.headers.get('origin', '')
-        if origin and origin not in ('http://localhost:8000','http://127.0.0.1:8000'):
-            return PlainTextResponse('Cross-site write blocked',status_code=403)
-    response = await call_next(request)
+        if origin and origin not in ('http://localhost:8000', 'http://127.0.0.1:8000'):
+            denied = PlainTextResponse('Cross-site write blocked', status_code=403)
+    response = denied if denied is not None else await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Referrer-Policy'] = 'no-referrer'
-    if request.url.path.startswith('/api/'):
+    response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
+    response.headers['Content-Security-Policy'] = (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'"
+    )
+    if request.url.path.startswith('/api/') or request.url.path == '/':
         response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -120,6 +132,7 @@ def init_db():
         authz.migrate(conn)
         behavior.migrate(conn)
         research.migrate(conn)
+        security.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -344,6 +357,31 @@ def clean_asset(url: str) -> str:
 @app.get('/')
 def index():
     return FileResponse(ROOT / 'static' / 'index.html')
+
+
+class AdminLoginIn(BaseModel):
+    password: str = Field(min_length=1, max_length=512)
+
+
+@app.get('/api/security/health')
+def security_health():
+    # Keep this endpoint anonymous but never reveal program, user or database data.
+    return {'service': 'bughunt-ai', 'status': 'ok'}
+
+
+@app.get('/api/security/status')
+def security_status():
+    return {'auth_required': security.auth_required(), 'admin_configured': security.configured()}
+
+
+@app.post('/api/security/login')
+def security_login(request: Request, data: AdminLoginIn):
+    return security.login(request, data.password)
+
+
+@app.post('/api/security/logout')
+def security_logout(request: Request):
+    return security.logout(request)
 
 
 @app.get('/api/summary')
@@ -881,6 +919,8 @@ def activity():
 
 
 init_db()
+if os.name != 'nt' and DB.exists():
+    DB.chmod(0o600)
 
 
 @app.get('/api/settings')

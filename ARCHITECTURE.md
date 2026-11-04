@@ -126,3 +126,12 @@ The correlation pass only summarizes linked source classes (`authz_case`, `behav
 Routes: `GET /api/research/overview`, `POST /api/research/cases`, `GET /api/research/cases/{id}`, `POST /api/research/cases/{id}/evidence`, `/notes`, `/analyze`, `/state`. Writes recheck program authorization and policy recency. Browser UI is `app/static/research.js` and the `Research cases` navigation section.
 
 This is not a remote synchronization service and does not enable multi-user editing, LLM-directed exploitation, arbitrary code execution, active scanning, external report submissions or production authentication. A future release can add auditable, permissioned collaborative identities and an export format.
+
+
+## v5.0 Security Foundation (not production deployment)
+
+`app/security.py` defines a single-admin, opt-in local authentication boundary. Administrator setup is CLI-only: `python -m app.security setup-admin`. The password is never saved; its local verifier uses a random 16-byte salt and Python `hashlib.scrypt` (N=16384, r=8, p=1). Credential rotation revokes active sessions. The verifier lives in the ignored `data/.admin_credentials.json` file; the SQLite `security_sessions` table holds only a hash of the random session token, a per-session CSRF token and expiry. `security_login_failures` rate-limits the single local operator. `security_audit` captures action names and timestamps only.
+
+Middleware rejects non-loopback peers, protects dashboard and API paths, checks session cookies and CSRF for writes, retains the original Origin restriction, and adds CSP, frame denial, nosniff, no-referrer and no-store headers. Unauthenticated clients can access only the minimal sign-in assets and status/health endpoints. The browser sends a CSRF header for API writes after sign-in, and offers a sign-out button. No OAuth tokens or external platform credentials are stored in the admin tables.
+
+**Threat boundaries:** Designed for one trusted operator on Windows/macOS/Linux with loopback HTTP or SSH tunneling. The secure launcher refuses to start without admin configuration. The existing development launcher remains unauthenticated for backwards compatibility, so read the setup guide carefully. The worker has direct access to the local database and is trusted. SQLite has no at-rest encryption here; backups must be secured separately. This version does not include multi-user RBAC, MFA, key management, signed external job agents, hardened TLS reverse proxies or an internet-facing deployment checklist. A cloud launch must not be claimed as complete.

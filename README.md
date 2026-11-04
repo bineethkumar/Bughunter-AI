@@ -1,3 +1,11 @@
+# BugHunt AI v5.0 — Security Foundation (local workstation)
+
+**v5.0 adds an opt-in administrator sign-in boundary** for the existing research dashboard; it does not yet enable safe public deployment. Install the dependencies, run `python -m app.security setup-admin`, and use `run_secure_windows.bat` or `./run_secure_linux_mac.sh`. Then open `http://127.0.0.1:8000` and sign in. See `UPGRADE_FROM_V4_2.md` for Windows/Linux steps, preserving existing SQLite data, password rotation, threat model and release limitations.
+
+Current security features include salted scrypt password verification, expiring local sessions, HttpOnly session cookies, strict SameSite policy, per-session CSRF protection, login throttling, logout revocation, security response headers and an authentication audit table. No raw credentials are committed to GitHub. The original startup scripts remain as unauthenticated, loopback-only compatibility mode. **Do not expose either mode directly to the internet** or use it as a hosted multi-user platform.
+
+## Previous releases and research capabilities
+
 # BugHunt AI v4.1 — Session & Workflow Intelligence
 
 > **Local-only research application.** The v4.1 module analyzes *manually attested abstract events* collected in authorized test environments. It is not a live pentester, an automated authentication tester, or proof of a vulnerability. It does not use cookies, session tokens, raw requests, response bodies, or other secrets. Keep the unauthenticated dashboard bound to localhost.

@@ -8,7 +8,28 @@ const friendly = s => {try{return new Date(s).toLocaleString(undefined,{month:'s
 const risk = s => `<span class="risk-tag risk-${esc((s||'Info').toLowerCase())}">${esc(s)}</span>`;
 const statusTag = s => `<span class="state-tag state-${esc((s||'').toLowerCase().replace(' ','-'))}">${esc(s)}</span>`;
 function toast(message, isError=false){const t=$('#toast');t.textContent=message;t.style.background=isError?'#482332':'#19392e';t.style.borderColor=isError?'#a64b60':'#377b6a';t.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.add('hidden'),4500)}
-async function api(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});if(!r.ok){let message='Request failed';try{const data=await r.json();message=typeof data.detail==='string'?data.detail:JSON.stringify(data.detail)}catch{}throw Error(message)}return r.json()}
+function csrfToken(){const part=document.cookie.split('; ').find(v=>v.startsWith('bughunt_csrf='));return part?decodeURIComponent(part.slice('bughunt_csrf='.length)):''}
+async function api(url,options={}){
+  const method=(options.method||'GET').toUpperCase();
+  const headers={'Content-Type':'application/json',...(options.headers||{})};
+  if(!['GET','HEAD','OPTIONS'].includes(method)&&csrfToken())headers['X-CSRF-Token']=csrfToken();
+  const r=await fetch(url,{...options,headers});
+  if(r.status===401 && !url.includes('/api/security/')){window.location.assign('/');throw Error('Session expired; sign in again')}
+  if(!r.ok){let message='Request failed';try{const data=await r.json();message=typeof data.detail==='string'?data.detail:JSON.stringify(data.detail)}catch{}throw Error(message)}
+  return r.json();
+}
+async function securityControls(){
+  const status=await api('/api/security/status');
+  const button=document.querySelector('#security-logout');
+  if(button&&status.auth_required){
+    button.hidden=false;
+    button.addEventListener('click',async()=>{
+      try{await api('/api/security/logout',{method:'POST',body:'{}'});window.location.assign('/')}
+      catch(error){toast(error.message,true)}
+    });
+  }
+}
+
 async function refresh(){try{const [summary,programs,findings,artifacts,agents,activity,notifications,runs,correlations,digest,settings,liveRuns]=await Promise.all(['/api/summary','/api/programs','/api/findings','/api/artifacts','/api/agents','/api/activity','/api/notifications','/api/runs','/api/correlations','/api/digest','/api/settings','/api/live/runs'].map(x=>api(x)));Object.assign(state,{summary,programs,findings,artifacts,agents,activity,notifications,runs,correlations,digest,settings,liveRuns});renderAll()}catch(e){toast(e.message,true)}}
 function go(view){state.view=view;$$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));$$('.navitem').forEach(x=>x.classList.toggle('active',x.dataset.view===view));$('#current-view').textContent=({overview:'Overview',findings:'Findings',programs:'Programs',evidence:'Evidence inbox',appmap:'Application map',authz:'Authorization rules',agents:'AI agents',reports:'Report center',correlations:'Signal groups',operations:'Automation hub',live:'Live assessments',notifications:'Alerts'})[view];window.scrollTo(0,0)}
 function renderAll(){renderOverview();renderFindings();renderPrograms();renderEvidence();renderAgents();renderReports();if(typeof renderOps==='function')renderOps();if(typeof renderLive==='function')renderLive();$('#nav-review-count').textContent=state.summary.review;$('#nav-alert-count').textContent=state.summary.notifications_unread}
@@ -83,4 +104,5 @@ $('#view-inbox').addEventListener('click',()=>go('evidence'));
 $('#finding-search').addEventListener('input',renderFindings);$('#finding-status').addEventListener('change',renderFindings);$('#finding-severity').addEventListener('change',renderFindings);
 $('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal()});$('#drawer-overlay').addEventListener('click',e=>{if(e.target.id==='drawer-overlay')closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeDrawer()}});
+securityControls().catch(()=>{});
 refresh();

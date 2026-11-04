@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.0 — Single-Operator Security Foundation (localhost only)
+
+- Add optional locally configured administrator authentication with scrypt password verifiers; no default credential.
+- Add sessions (token hash at rest), 8-hour expiry, HttpOnly + SameSite Strict session cookies and logout revocation.
+- Enforce per-session CSRF tokens for state-changing API requests when auth mode is enabled.
+- Apply login attempt throttling, minimal authentication audit history, defensive response headers and non-loopback request refusal.
+- Add secure launch scripts, a local sign-in screen, upgrade guide and regression tests.
+- Keep existing v4.2 data and feature modules; cloud authentication, database encryption, team roles, SSO/MFA and production TLS are still future work.
+
+
 ## v3.1 — Evidence Ingestion and Application Mapping
 
 - Added HAR importer using client-side sanitization and server-side scope validation.
