@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior
+from . import platforms, operations, live, appmap, authz, behavior, research
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -119,6 +119,7 @@ def init_db():
         appmap.migrate(conn)
         authz.migrate(conn)
         behavior.migrate(conn)
+        research.migrate(conn)
         for col, definition in [('live_approved', 'INTEGER NOT NULL DEFAULT 0'),
                                 ('live_approval_note', "TEXT NOT NULL DEFAULT ''"),
                                 ('live_approved_at', "TEXT NOT NULL DEFAULT ''")]:
@@ -255,6 +256,34 @@ class BehaviorReviewIn(BaseModel):
     program_id: int
     state: str
     reviewer_notes: str = Field(default='', max_length=3000)
+
+
+
+# v4.2: structured offline research cases; no raw traffic or personal identifiers.
+class ResearchCaseIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    title: str = Field(min_length=4, max_length=80)
+    category: str
+    resource_tag: str = Field(min_length=1, max_length=32)
+
+class ResearchLinkIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    source_kind: str
+    source_id: int = Field(ge=1)
+
+class ResearchNoteIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    note_type: str = 'observation'
+    note: str = Field(min_length=8, max_length=700)
+
+class ResearchStateIn(BaseModel):
+    model_config = {'extra': 'forbid'}
+    program_id: int
+    state: str
+    review_note: str = Field(default='', max_length=700)
 
 class ReviewIn(BaseModel):
     status: str
@@ -628,6 +657,83 @@ def review_behavior(case_id: int,data: BehaviorReviewIn):
             raise HTTPException(404,str(exc)) from exc
         event(conn,'behavior',f'Behavior case #{case_id} marked {data.state}')
         return result
+
+
+
+# v4.2: offline collaboration ledger. Writes require current program approval.
+@app.get('/api/research/overview')
+def research_overview(program_id: int):
+    with connect() as conn:
+        _behavior_program(conn,program_id,for_write=False)
+        return {'cases':research.list_cases(conn,program_id),
+                'sources':research.available_sources(conn,program_id),
+                'disclaimer':'Source linking and multi-agent notes do not establish vulnerabilities.'}
+
+@app.post('/api/research/cases', status_code=201)
+def research_create(data: ResearchCaseIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            result=research.create_case(conn,program_id=data.program_id,title=data.title,
+                category=data.category,resource_tag=data.resource_tag,timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        event(conn,'research',f'Created research case #{result["case_id"]} for program #{data.program_id}')
+        return result
+
+@app.get('/api/research/cases/{case_id}')
+def research_detail(case_id: int,program_id: int):
+    with connect() as conn:
+        _behavior_program(conn,program_id,for_write=False)
+        try:
+            return research.get_case(conn,program_id=program_id,case_id=case_id)
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+
+@app.post('/api/research/cases/{case_id}/evidence',status_code=201)
+def research_link(case_id: int,data:ResearchLinkIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            return research.link_source(conn,program_id=data.program_id,case_id=case_id,
+                source_kind=data.source_kind,source_id=data.source_id,timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+
+@app.post('/api/research/cases/{case_id}/notes',status_code=201)
+def research_note(case_id: int,data:ResearchNoteIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            return research.add_note(conn,program_id=data.program_id,case_id=case_id,
+                agent='human',note_type=data.note_type,code='human_note',note=data.note,timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+
+@app.post('/api/research/cases/{case_id}/analyze')
+def research_analyze(case_id: int,program_id: int):
+    with connect() as conn:
+        _behavior_program(conn,program_id)
+        try:
+            return research.analyze(conn,program_id=program_id,case_id=case_id,timestamp=stamp())
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
+
+@app.post('/api/research/cases/{case_id}/state')
+def research_review(case_id: int,data:ResearchStateIn):
+    with connect() as conn:
+        _behavior_program(conn,data.program_id)
+        try:
+            return research.change_state(conn,program_id=data.program_id,case_id=case_id,
+                state=data.state,review_note=data.review_note,timestamp=stamp())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc)) from exc
+        except LookupError as exc:
+            raise HTTPException(404,str(exc)) from exc
 
 @app.get('/api/artifacts')
 def artifacts():

@@ -364,3 +364,9 @@ Legacy v3.1 imports are preserved with relationship `unspecified`. Reimport appr
 The new API endpoints are `POST /api/authz/policies`, `GET /api/authz/policies`, `POST /api/authz/evaluate`, and `POST /api/authz/cases/{id}/review`. These endpoints work only on the locally bound application. The module does not automatically submit HackerOne or Bugcrowd reports.
 
 Migration guide: see `UPGRADE_FROM_V3_1.md`.
+
+## v4.2: Research cases and agent collaboration
+
+The **Research cases** workspace groups independently created review candidates from earlier versions into a case timeline. Select an authorized program, create a short investigation title and synthetic resource tag, optionally attach existing internal review/finding IDs, and click **Analyze linked references**. The deterministic Authorization, Behavior, Correlation and Triage contributors add cautions and summarize source types. Add your own sanitized observation, counter-evidence, or hypothesis, then document an independent review before closing the case.
+
+No HAR contents, cookies, session identifiers, URLs or personally identifying values are accepted in the new note fields. Results are **not confirmed vulnerabilities**, and v4.2 has no new active target-testing or external reporting code. See `UPGRADE_FROM_V4_1.md` for migration instructions.

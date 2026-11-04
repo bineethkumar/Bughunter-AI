@@ -20,6 +20,7 @@
       <button class="navitem" data-view="appmap"><span>⌁</span> Application map</button>
       <button class="navitem" data-view="authz"><span>⚖</span> Authorization rules</button>
       <button class="navitem" data-view="behavior"><span>⇄</span> Session &amp; workflow</button>
+      <button class="navitem" data-view="research"><span>◇</span> Research cases</button>
       <button class="navitem" data-view="agents"><span>✳</span> AI agents</button>
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
       <button class="navitem" data-view="correlations"><span>⬡</span> Signal groups</button>
@@ -126,6 +127,15 @@
         <div class="panel table-panel" style="margin-bottom:20px"><div class="panel-head"><div><div class="panel-eyebrow">EXPECTED TRANSITIONS</div><h3>Business rules</h3></div><button class="btn btn-outline btn-sm" id="behavior-evaluate">Evaluate stored evidence</button></div><div id="behavior-policies"><div class="empty">No rules yet.</div></div></div>
         <div class="panel table-panel" style="padding:20px"><div class="panel-head"><div><div class="panel-eyebrow">REVIEW QUEUE</div><h3>Possible behavioral contradictions</h3></div></div><div id="behavior-cases"><div class="empty">No evaluation yet.</div></div></div>
       </section>
+      <section id="view-research" class="view">
+        <div class="page-head"><div><div class="eyebrow">V4.2 / COLLABORATIVE RESEARCH</div><h1>Research <span class="accent">cases.</span></h1><p>Link existing review leads, document hypotheses and independently verify conclusions.</p></div><button class="btn btn-outline" id="research-refresh">↻ Refresh</button></div>
+        <div class="notice"><strong>Offline workspace.</strong> Links reference existing candidate records only. Automatic notes are rule-based, not LLM conclusions. No raw tokens, URLs, personal identifiers or request bodies are accepted. This is not an autonomous exploit or report-submission system.</div>
+        <div class="panel" style="padding:20px;margin-top:18px"><div class="field"><label for="research-program">Authorized program</label><select class="input" id="research-program"></select></div>
+          <form id="research-new-form" style="margin-top:14px"><h3>New investigation</h3><div class="form-grid"><div class="field"><label>Case title</label><input class="input" name="title" value="Example access review" required maxlength="80" /></div><div class="field"><label>Category</label><select class="input" name="category"><option value="authorization">Authorization</option><option value="session">Session</option><option value="workflow">Workflow</option><option value="configuration">Configuration</option><option value="other">Other</option></select></div></div><div class="form-grid"><div class="field"><label>Abstract resource tag</label><input class="input" name="resource_tag" value="sample_project" pattern="[a-z][a-z0-9_]{0,31}" maxlength="32" required /></div><div class="field"><label>Action</label><button class="btn btn-primary" type="submit">+ Create case</button></div></div></form></div>
+        <p id="research-feedback" class="tiny muted" aria-live="polite"></p>
+        <div class="panel table-panel" style="margin-top:18px"><div class="panel-head"><div><div class="panel-eyebrow">SHARED INVESTIGATIONS</div><h3>Cases</h3></div></div><div id="research-list"><div class="empty">No research cases yet.</div></div></div>
+        <div class="panel" id="research-detail" style="margin-top:18px;padding:20px"><div class="empty">Choose a case to inspect evidence and agent notes.</div></div>
+      </section>
       <section id="view-agents" class="view"><div class="page-head"><div><div class="eyebrow">AUTOMATION / AGENTS</div><h1>Agent <span class="accent">workforce.</span></h1><p>Purpose-built security review agents, coordinated by a scope-first workflow.</p></div><button class="btn btn-primary" id="agents-run">▶ Run agents</button></div><div class="agent-grid" id="agent-grid"></div><div class="panel methodology"><div class="panel-eyebrow">HOW THESE AGENTS WORK</div><h3>A safe decision pipeline</h3><div class="pipeline"><div><b>01</b><strong>Scope guard</strong><small>Check permissions</small></div><span>→</span><div><b>02</b><strong>Analyze evidence</strong><small>Find passive signals</small></div><span>→</span><div><b>03</b><strong>Triage & dedupe</strong><small>Remove noise</small></div><span>→</span><div><b>04</b><strong>Human review</strong><small>Confirm or dismiss</small></div><span>→</span><div><b>05</b><strong>Draft report</strong><small>No auto-submission</small></div></div></div></section>
       <section id="view-reports" class="view"><div class="page-head"><div><div class="eyebrow">DISCLOSURE / REPORTS</div><h1>Report <span class="accent">center.</span></h1><p>Generate evidence-bound Markdown reports. You decide what is ready to submit.</p></div></div><div class="notice"><strong>Human review required:</strong> reports from unverified findings are clearly labeled DRAFT. Confirmation requires validation notes. This platform does not submit reports automatically.</div><div style="margin:0 0 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button id="reports-platform" class="btn btn-outline">↻ View my platform submissions (read only)</button><span class="tiny muted">Reports are never submitted by this application.</span></div><div class="panel table-panel" id="reports-list"></div></section>
 
@@ -201,5 +211,6 @@
 <script src="/static/appmap.js"></script>
 <script src="/static/authz.js"></script>
 <script src="/static/behavior.js"></script>
+<script src="/static/research.js"></script>
 </body>
 </html>
