@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
 from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
-from . import application_model, reasoning
+from . import application_model, reasoning, release_eval
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1433,3 +1433,16 @@ def reason_application_model(model_id:int, program_id:int, payload:ReasoningDoss
     if include_local_llm:
         result["local_commentary"]=reasoning.local_commentary(result)
     return result
+
+
+# v7.0: synthetic release evaluation + isolated, read-only research pulse.
+@app.get("/api/release/benchmark")
+def release_benchmark(patched:bool=False):
+    from benchmark.release_runner import run
+    return run(patched=patched)
+
+@app.get("/api/release/program")
+def release_program(program_id:int):
+    with connect() as c:
+        _current_model_program(c,program_id)
+        return release_eval.pulse(c,program_id)
