@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
-from . import platforms, operations, live, appmap, authz, behavior, research, security, vault
+from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1269,3 +1269,16 @@ def vault_delete_record(record_id: int, program_id: int):
         if not vault.delete(c,program_id,record_id):
             raise HTTPException(404,'Record not found')
     return {'deleted':True}
+
+
+# v5.3: Evidence-linked candidate assessment; no autonomous confirmation.
+@app.get('/api/intelligence/cases/{case_id}')
+def intelligence_case(case_id: int, program_id: int, include_local_llm: bool = False):
+    with connect() as c:
+        try:
+            result = intelligence.assess(c, program_id, case_id)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+    if include_local_llm:
+        result['local_ai_note'] = intelligence.local_narrative(result)
+    return result
