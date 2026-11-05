@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
 from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
-from . import application_model, reasoning, release_eval
+from . import application_model, reasoning, release_eval, lab_browser_bridge
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1446,3 +1446,68 @@ def release_program(program_id:int):
     with connect() as c:
         _current_model_program(c,program_id)
         return release_eval.pulse(c,program_id)
+
+
+# Local Juice Shop browser integration. Only an explicitly approved loopback
+# Internal lab is eligible. The separate browser package is installed opt-in.
+class LocalLabBrowserRunIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    program_id: int = Field(ge=1)
+    max_pages: int = Field(default=4, ge=1, le=4)
+    confirm: bool = False
+
+
+@app.get("/api/lab-browser/status")
+def local_lab_browser_status():
+    from importlib.util import find_spec
+    try:
+        installed = find_spec("bughunt_browser") is not None
+    except (ImportError, ValueError):
+        installed = False
+    return {
+        "available": installed,
+        "target": "http://127.0.0.1:3000/",
+        "mode": "fixed_local_juice_shop_only",
+        "max_pages": 4,
+        "review_required": True,
+        "note": "Install the separate BugHunt-LiveBrowser project into this environment. "
+                "No external targets, session replay, or confirmed vulnerability claims.",
+    }
+
+
+@app.post("/api/lab-browser/run", status_code=201)
+def run_local_lab_browser(payload: LocalLabBrowserRunIn):
+    if not payload.confirm:
+        raise HTTPException(422, "Confirm this is your own local training application before launching")
+    with connect() as c:
+        program = _current_model_program(c, payload.program_id)
+        try:
+            lab_browser_bridge.require_local_program(program)
+        except lab_browser_bridge.LabBridgeError as exc:
+            raise HTTPException(403, str(exc)) from exc
+
+    try:
+        observations = lab_browser_bridge.collect(payload.max_pages)
+    except RuntimeError as exc:
+        # Only known package-availability errors are exposed, never browser URLs.
+        raise HTTPException(503, "The separate BugHunt-LiveBrowser package is not installed") from exc
+    except TimeoutError as exc:
+        raise HTTPException(504, "The bounded local browser run exceeded its time budget") from exc
+    except lab_browser_bridge.LabBridgeError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(502, "Local browser run failed; verify Chromium and Juice Shop on port 3000") from exc
+
+    with connect() as c:
+        # Recheck permission AFTER browser execution, in case the approved
+        # program changed or expired before any evidence would be saved.
+        program = _current_model_program(c, payload.program_id)
+        try:
+            lab_browser_bridge.require_local_program(program)
+        except lab_browser_bridge.LabBridgeError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        result = lab_browser_bridge.store(c, payload.program_id, observations, created_at=stamp())
+        event(c, "lab-browser",
+              f"Local lab agent reviewed {result['pages_observed']} pages: "
+              f"{result['findings_created']} new informational signals for human validation")
+        return result

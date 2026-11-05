@@ -26,6 +26,7 @@
       <button class="navitem" data-view="reports"><span>≡</span> Report center</button>
       <button class="navitem" data-view="correlations"><span>⬡</span> Signal groups</button>
       <button class="navitem" data-view="operations"><span>⚙</span> Automation hub</button>
+      <button class="navitem" data-view="lab-browser"><span>◈</span> Local browser lab</button>
       <button class="navitem" data-view="live"><span>◎</span> Live assessments</button>
       <button class="navitem" data-view="notifications"><span>◉</span> Alerts <b id="nav-alert-count" class="nav-count">0</b></button>
       <button class="navitem" data-view="evaluation"><span>◉</span> Research evaluation</button>
@@ -198,6 +199,40 @@
         <div class="ops-grid ops-bottom"><div class="panel"><div class="panel-head"><div><div class="panel-eyebrow">WORKFLOW HEALTH</div><h3>Research digest</h3></div></div><div id="operations-digest"></div></div>
         <div class="panel"><div class="panel-head"><div><div class="panel-eyebrow">RECENT EXECUTIONS</div><h3>Agent run history</h3></div></div><div id="runs-table"></div></div></div>
       </section>
+      <section id="view-lab-browser" class="view">
+        <div class="page-head"><div><div class="eyebrow">LOCAL RESEARCH / JUICE SHOP</div>
+          <h1>Browser <span class="accent">lab.</span></h1>
+          <p>Launch the separate, disposable Playwright browser from BugHunt and send sanitized informational signals to your existing Findings inbox.</p></div></div>
+        <div class="notice"><strong>Training environment only.</strong>
+          Fixed target: http://127.0.0.1:3000. The browser follows bounded GET links; it does not authenticate, replay other users' requests, perform injection testing, or confirm vulnerabilities. You must independently validate anything flagged.
+        </div>
+        <div class="ops-grid">
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">BROWSER ENGINE</div><h3>Local engine status</h3></div></div>
+            <p id="lab-browser-status" class="tiny muted">Checking separate browser package…</p>
+            <button id="lab-browser-check" type="button" class="btn btn-outline">Refresh engine status</button>
+            <div class="tiny muted" style="margin-top:14px">Install the sibling <b>BugHunt-LiveBrowser</b> project into the same Python virtual environment as BugHunt AI, and start your own Juice Shop on port 3000.</div>
+          </div>
+          <div class="panel ops-settings">
+            <div class="panel-head"><div><div class="panel-eyebrow">EXPLICIT LAB APPROVAL</div><h3>Run local browser</h3></div></div>
+            <form id="lab-browser-form">
+              <div class="field"><label for="lab-browser-program">Internal lab program</label>
+              <select id="lab-browser-program" class="input" required></select></div>
+              <div class="field"><label for="lab-browser-pages">Maximum pages</label>
+              <select id="lab-browser-pages" class="input"><option>1</option><option>2</option><option selected>4</option></select></div>
+              <label class="drawer-check"><input type="checkbox" id="lab-browser-confirm" required />
+                I own this local Juice Shop instance and approve this read-only training run.</label>
+              <div id="lab-browser-error" class="error" role="status"></div>
+              <button id="lab-browser-start" class="btn btn-primary" type="submit">Start lab browser</button>
+            </form>
+          </div>
+        </div>
+        <div class="panel" style="padding:20px;margin-top:16px">
+          <div class="panel-head"><div><div class="panel-eyebrow">HUMAN-IN-THE-LOOP</div><h3>Latest browser observations</h3></div>
+            <button class="btn btn-outline" id="lab-browser-findings" type="button">Open Findings inbox</button></div>
+          <pre id="lab-browser-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto">No browser run completed in this page session.</pre>
+        </div>
+      </section>
       <section id="view-live" class="view">
         <div class="page-head"><div><div class="eyebrow">AUTHORIZED RESEARCH / LIVE WEB</div><h1>Live <span class="accent">assessments.</span></h1><p>Human-approved, low-volume, read-only HTTPS reviews of public pages within program rules.</p></div><button class="btn btn-outline" id="live-refresh">↻ Refresh runs</button></div>
         <div class="notice"><strong>Run boundary:</strong> HTTPS GET only; 443; public DNS with pinned TLS; no credentials, form submissions, URL parameters, login paths, exploits, or redirect following. An exact allowlisted hostname and a maximum of 10 requests per run, including robots.txt, with a minimum delay. Each run requires a new confirmation. Approval is not legal permission; check the current bounty brief yourself.</div>
@@ -319,6 +354,7 @@
 <script src="/static/app.js"></script>
 <script src="/static/operations.js"></script>
 <script src="/static/live.js"></script>
+<script src="/static/lab_browser.js"></script>
 <script src="/static/appmap.js"></script>
 <script src="/static/authz.js"></script>
 <script src="/static/behavior.js"></script>
