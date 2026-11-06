@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .engine import canonical_host, extract, fingerprint, in_scope, report_text
 from .llm import is_enabled, local_review
 from . import platforms, operations, live, appmap, authz, behavior, research, security, vault, intelligence, tool_exports, schedules, readiness
-from . import application_model, reasoning, release_eval, lab_browser_bridge
+from . import application_model, reasoning, release_eval, lab_browser_bridge, lab_authz_review
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv('BUGHUNT_DATA_DIR', str(ROOT.parent / 'data'))).resolve()
@@ -1511,3 +1511,64 @@ def run_local_lab_browser(payload: LocalLabBrowserRunIn):
               f"Local lab agent reviewed {result['pages_observed']} pages: "
               f"{result['findings_created']} new informational signals for human validation")
         return result
+
+
+# v7.1: deterministic offline authorization comparison for the controlled local
+# training program. These endpoints do not contact Juice Shop or browser agents.
+# Separate human confirmation is required before importing any review leads.
+class LocalLabAuthzIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    program_id: int = Field(ge=1)
+    model_id: int = Field(ge=1)
+    observations: list[dict] = Field(min_length=1, max_length=24)
+    counterevidence: list[dict] = Field(default_factory=list, max_length=12)
+    confirm: bool = False
+
+
+def _local_lab_authz_evaluate(payload: LocalLabAuthzIn):
+    with connect() as c:
+        program = _current_model_program(c, payload.program_id)
+        try:
+            lab_browser_bridge.require_local_program(program)
+        except lab_browser_bridge.LabBridgeError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        try:
+            model = application_model.get_model(c, payload.program_id, payload.model_id)
+            return lab_authz_review.review(model, payload.observations, payload.counterevidence)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except (lab_authz_review.LocalAuthzReviewError, application_model.ModelError,
+                reasoning.ReasoningError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/lab-browser/authz/preview")
+def local_lab_authz_preview(payload: LocalLabAuthzIn):
+    """Dry-run structured abstract observations. Nothing is stored."""
+    return _local_lab_authz_evaluate(payload)
+
+
+@app.post("/api/lab-browser/authz/submit", status_code=201)
+def local_lab_authz_submit(payload: LocalLabAuthzIn):
+    """Manually submit offline review leads into the human-validation queue."""
+    if not payload.confirm:
+        raise HTTPException(422, "Explicit confirmation required to store offline review candidates")
+    reviewed = _local_lab_authz_evaluate(payload)
+    with connect() as c:
+        program = _current_model_program(c, payload.program_id)
+        try:
+            lab_browser_bridge.require_local_program(program)
+            # Recheck the model against the current program policy after
+            # completing analysis, before committing the review artifact.
+            application_model.get_model(c, payload.program_id, payload.model_id)
+        except lab_browser_bridge.LabBridgeError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except (LookupError, application_model.ModelError) as exc:
+            raise HTTPException(409, "Policy or model changed; re-review the local lab") from exc
+        saved = lab_authz_review.store(
+            c, payload.program_id, payload.model_id, reviewed, created_at=stamp())
+        event(c, "lab-authz",
+              f"Offline authorization review stored for model #{payload.model_id}: "
+              f"{saved['created']} new unverified leads, "
+              f"{saved['duplicates']} duplicate leads")
+    return {"review": reviewed, "saved": saved}

@@ -1,0 +1,55 @@
+{
+  "schema_version": "offline-synthetic-v1",
+  "disclaimer": "Fictional observations for evaluation of the existing authorization reasoning engine. Not collected from Juice Shop.",
+  "observations": [
+    {
+      "id": "a_owner",
+      "type": "resource",
+      "actor": "alice",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "b_private_leak",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true,
+      "record_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reference_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "maria_denied",
+      "type": "resource",
+      "actor": "maria",
+      "resource": "alice_report",
+      "status": 403,
+      "kind": "denial",
+      "server_verified": true
+    },
+    {
+      "id": "b_public",
+      "type": "resource",
+      "actor": "bob",
+      "resource": "public_status",
+      "status": 200,
+      "kind": "record",
+      "server_verified": true
+    },
+    {
+      "id": "maria_generic",
+      "type": "resource",
+      "actor": "maria",
+      "resource": "alice_report",
+      "status": 200,
+      "kind": "generic",
+      "server_verified": true
+    }
+  ],
+  "counterevidence": []
+}

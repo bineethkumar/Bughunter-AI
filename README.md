@@ -1,3 +1,9 @@
+# BugHunt AI v7.1 (PR) — Controlled Offline Authorization Intake
+
+The v7.1 development branch adds a **local-lab-only offline authorization evidence review** to the existing Local browser lab dashboard. It reuses the v6.2/v6.3 deterministic policy and evidence logic, previews fictional two-identity controls without persisting them, and (with explicit operator approval) sends only `review_priority` leads to **Findings → Needs Review**. It never confirms vulnerabilities or contacts Juice Shop from the new endpoints. **This is not live IDOR detection or authenticated browser replay.** See [V7_1_LOCAL_AUTHORIZATION_REVIEW.md](V7_1_LOCAL_AUTHORIZATION_REVIEW.md).
+
+---
+
 # BugHunt AI v7.0 — Integrated Local Research and Synthetic Evaluation
 
 **v7.0 completes the current planned development roadmap.** The dashboard now includes a read-only **Research evaluation** workspace combining program-scoped research activity gates with a fixed, independently structured synthetic access-control benchmark. Run `python -m benchmark.release_runner` and `python -m benchmark.release_runner --patched`. See `RELEASE_EVALUATION_V7.md` and `UPGRADE_FROM_V6_3.md`.
