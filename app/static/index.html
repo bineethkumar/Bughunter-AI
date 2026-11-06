@@ -232,6 +232,46 @@
             <button class="btn btn-outline" id="lab-browser-findings" type="button">Open Findings inbox</button></div>
           <pre id="lab-browser-output" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto">No browser run completed in this page session.</pre>
         </div>
+        <div class="panel" style="padding:20px;margin-top:20px" id="lab-authz-panel">
+          <div class="panel-head">
+            <div><div class="panel-eyebrow">V7.1 / OFFLINE AUTHORIZATION REVIEW</div>
+            <h3>Evaluate two-identity access evidence</h3></div>
+            <span class="agent-state">● Human validation</span>
+          </div>
+          <div class="notice">
+            This step uses <strong>operator-supplied abstract evidence, not live browser traffic</strong>.
+            The included demo is fictional. A matching owner control and documented deny rule
+            are required before a case can enter Needs Review. It cannot verify or claim a real Juice Shop IDOR.
+          </div>
+          <div class="field">
+            <label for="lab-authz-model">Saved application intelligence policy model</label>
+            <select id="lab-authz-model" class="input"></select>
+            <p class="tiny muted">First save the <b>Load synthetic example</b> policy in
+              <b>Application intelligence</b> for the same internal lab program. Then return here and refresh models.</p>
+            <button type="button" class="btn btn-outline btn-sm" id="lab-authz-refresh">Refresh policy models</button>
+          </div>
+          <div class="field">
+            <label for="lab-authz-observations">Abstract observations (JSON, maximum 24)</label>
+            <textarea id="lab-authz-observations" class="input" rows="9" spellcheck="false" placeholder='[{"id":"...", "actor":"...", "type":"resource", ...}]'></textarea>
+          </div>
+          <div class="field">
+            <label for="lab-authz-counterevidence">Analyst caveats (JSON array; optional)</label>
+            <textarea id="lab-authz-counterevidence" class="input" rows="3" spellcheck="false">[]</textarea>
+          </div>
+          <div class="page-actions" style="margin:12px 0">
+            <button class="btn btn-outline" id="lab-authz-sample" type="button">Load fictional sample observations</button>
+            <button class="btn btn-outline" id="lab-authz-preview" type="button">Evaluate offline</button>
+          </div>
+          <label class="drawer-check">
+            <input type="checkbox" id="lab-authz-confirm" />
+            I reviewed these abstract observations and understand they are unverified evidence, not confirmed vulnerabilities.
+          </label>
+          <div class="page-actions" style="margin:12px 0">
+            <button class="btn btn-primary" id="lab-authz-submit" type="button">Send review-priority leads to Findings</button>
+          </div>
+          <div id="lab-authz-error" class="error" role="status"></div>
+          <pre id="lab-authz-result" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto">No offline authorization review performed.</pre>
+        </div>
       </section>
       <section id="view-live" class="view">
         <div class="page-head"><div><div class="eyebrow">AUTHORIZED RESEARCH / LIVE WEB</div><h1>Live <span class="accent">assessments.</span></h1><p>Human-approved, low-volume, read-only HTTPS reviews of public pages within program rules.</p></div><button class="btn btn-outline" id="live-refresh">↻ Refresh runs</button></div>
@@ -355,6 +395,7 @@
 <script src="/static/operations.js"></script>
 <script src="/static/live.js"></script>
 <script src="/static/lab_browser.js"></script>
+<script src="/static/lab_authz.js"></script>
 <script src="/static/appmap.js"></script>
 <script src="/static/authz.js"></script>
 <script src="/static/behavior.js"></script>
